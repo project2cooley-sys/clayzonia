@@ -147,7 +147,7 @@
       const c = p.c.position; if (p.x !== undefined) p.moving = Math.hypot(c.x - p.x, c.z - p.z) > 0.002; p.x = c.x; p.z = c.z;
       p.d = Math.hypot(c.x - eye.x, c.z - eye.z, (c.y - eye.y) * 1.5); row.push(p); }
     row.sort((a, b) => a.d - b.d).forEach((p, i) => { const vis = seen(p.c.position.x, p.c.position.y + 1, p.c.position.z, 1.4), lim = R + (p.far ? 0 : 1.5);
-      p.c.visible = vis && (p.d > 9 || Math.hypot(p.c.position.x - E.cam.position.x, p.c.position.z - E.cam.position.z) > 0.95); setFar(p, !(vis && (i < max && p.d < lim || p.moving && p.d < 20)));
+      p.c.visible = vis && !p.c.userData.gone && (p.d > 9 || Math.hypot(p.c.position.x - E.cam.position.x, p.c.position.z - E.cam.position.z) > 0.95); setFar(p, !(vis && (i < max && p.d < lim || p.moving && p.d < 20)));
       if (p.moving) p.ry = null; if (p.far || p.moving || p.c.position.y > 1.2) return;
       // close by: turn toward the player, and wave once
       if (p.ry === null) p.ry = p.c.rotation.y; const hi = p.d < 3.6 && !E.locked && !still0, want = hi ? Math.atan2(eye.x - p.c.position.x, eye.z - p.c.position.z) : p.ry;

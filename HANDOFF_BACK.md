@@ -109,3 +109,8 @@ Not tested: a real Chromebook. Speeds measured here come from a computer with no
 - People added: Union Station, Conservatory, diner, library, town hall, polling place. Far-away people are simplified in every area now, not only the Woods and Assembly.
 - Lost pages in Chapter 9, Levels 2 to 4 moved. The Level 3 page had been outside the fence, where no one could reach it.
 Tested: stairs climbed up and down with real key presses; 19 lessons and boss rounds replayed. Not tested: how it sounds to a person, a real Chromebook.
+
+## People and objects (December 28, third round)
+- Every person was checked in 18 locations, 33 lessons and 9 boss rounds for body parts inside objects, overlaps, and feet off the floor; walking routes too. All found problems were fixed (bench at Union Station, president's desk in the Assembly, Capitol, Court, Pressroom, campus platform, five lesson characters).
+- Background people now find the nearest clear floor themselves (settleSpot, clearRoute in game.js) and re-check when furniture or lesson characters arrive. Give a person an explicit `y` to keep them exactly where placed.
+- The player can no longer walk through background people, and walkers stop when the player is close.

@@ -1186,6 +1186,13 @@ function personMake(P, role, rnd){
     o.material=Array.isArray(o.material)?o.material.map(swap):swap(o.material); });
   c.userData.role=role; return c;
 }
+/* background people never stand in furniture: is this spot clear, and if not, where is the nearest one that is? */
+function clearSpot(x,z,y=0,pad=0.36){ const top=y+1.6, B=E.sc.clampBox; if(B&&(x<B[0]||z<B[1]||x>B[2]||z>B[3])) return false; return !E.sc.colliders.some(c=>c.h>y+0.12&&!c.who&&x>c.x1-pad&&x<c.x2+pad&&z>c.z1-pad&&z<c.z2+pad&&(c.y0||0)<top); }
+function settleSpot(x,z,y=0){ if(clearSpot(x,z,y)) return [x,z]; for(let r=0.15;r<2.6;r+=0.15) for(let i=0;i<16;i++){ const a=i*Math.PI/8, X=x+Math.sin(a)*r, Z=z+Math.cos(a)*r; if(clearSpot(X,Z,y)) return [X,Z]; } return null; }
+/* the longest stretch of a walking route that has nothing in the way */
+function clearRoute(path,y=0){ const pts=[]; path.forEach((a,k)=>{ const b=path[k+1]; if(!b){ pts.push([a[0],a[1],1]); return; } const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.25)); for(let i=0;i<n;i++) pts.push([a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,i===0]); });
+  let best=[], run=[]; for(const p of pts){ if(clearSpot(p[0],p[1],y)) run.push(p); else { if(run.length>best.length) best=run; run=[]; } } if(run.length>best.length) best=run;
+  if(best.length<7) return null; return best.filter((p,i)=>i===0||i===best.length-1||p[2]).map(p=>[p[0],p[1]]); }
 /* people: [{role, at:[x,z], ry, walk:[[x,z],[x,z],...], speed}] */
 function peoplePlace(list, seed=7){
   const scene=E.sc&&E.sc.name; if(!list||!list.length) return;
@@ -1196,23 +1203,32 @@ function peoplePlace(list, seed=7){
     const group=new THREE.Group(); group.userData.pack=true; E.root.add(group); const crowd=[];
     for(const it of list){
       const [x,z]=it.at; if(taken.some(([tx,tz])=>Math.hypot(tx-x,tz-z)<1.2)) continue;
-      const c=personMake(P, it.role, rnd); if(!c) continue;
+      const c=personMake(P, it.role, rnd); if(!c) continue; const y0=it.y||(E.sc.floorAt?E.sc.floorAt(x,z):groundAt(x,z,0.12))||0;
       const b=new THREE.Box3().setFromObject(c), s=(ph*(0.94+rnd()*0.1))/((b.max.y-b.min.y)||1); c.scale.setScalar(s);
-      c.position.set(x,it.y||0,z); c.rotation.y=it.ry||0; group.add(c);
+      c.position.set(x,y0,z); c.rotation.y=it.ry||0; group.add(c);
       const mixer=new THREE.AnimationMixer(c), idle=mixer.clipAction(P.clips[it.anim||'Idle']||P.clips.Idle), walk=it.walk&&P.clips.Walk?mixer.clipAction(P.clips.Walk):null;
       idle.time=rnd()*3; idle.play(); if(walk){ walk.play(); walk.weight=0; }
-      const u={c,mixer,idle,walk,path:it.walk,seg:0,u:rnd(),speed:it.speed||1.1,dir:1};
-      if(!it.walk&&!it.noCol) col(x-0.28,z-0.28,x+0.28,z+0.28,1.8);
+      const u={c,mixer,idle,walk,path:it.walk,route:it.walk,home:[x,z],y0,set:it.y!=null,seg:0,u:rnd(),speed:it.speed||1.1,dir:1};
       crowd.push(u);
     }
+    let known=-1, scT=E.sc; group.userData.crowd=crowd;
+    // furniture and lesson characters can arrive after the people do, so look again whenever something new is in the room
+    const look=()=>{ known=E.sc.colliders.length; const put=[]; for(const u of crowd){ u.c.userData.placed=true; if(u.route){ u.path=clearRoute(u.route,u.y0); u.seg=0; u.u=0; if(u.path) continue; }
+        let s=u.set?u.home:settleSpot(u.home[0],u.home[1],u.y0); for(let k=0;s&&!u.set&&k<12&&put.some(p=>Math.abs(p[2]-u.y0)<1&&Math.hypot(p[0]-s[0],p[1]-s[1])<0.7);k++) s=settleSpot(s[0]+0.35*Math.cos(k),s[1]+0.35*Math.sin(k),u.y0);
+        u.c.visible=!!s; u.gone=u.c.userData.gone=!s; if(s){ u.c.position.x=s[0]; u.c.position.z=s[1]; put.push([s[0],s[1],u.y0]); } } };
     E.onTick.push(dt=>{
+      if(E.sc!==scT) return; if(known!==E.sc.colliders.length) look();
       for(const u of crowd){
+        if(u.gone){ u.c.visible=false; continue; }
+        const dx=E.pos.x-u.c.position.x, dz=E.pos.z-u.c.position.z, dp=Math.hypot(dx,dz)||0.01, level=Math.abs(E.pos.y-u.c.position.y)<1;
+        if(level&&dp<0.5&&!E.locked) move(dx/dp*(0.5-dp),dz/dp*(0.5-dp));   // no walking through people
+        const wait=level&&dp<1.15;
         const far=E.pos&&Math.hypot(u.c.position.x-E.pos.x,u.c.position.z-E.pos.z)>34; if(far) continue;
-        if(u.path&&!SET.calm){
+        if(u.path&&!SET.calm&&!wait){
           const a=u.path[u.seg], b=u.path[u.seg+1]; if(!b){ u.seg=0; continue; }
           const L=Math.hypot(b[0]-a[0],b[1]-a[1])||1; u.u+=dt*u.speed/L;
           if(u.u>=1){ u.u=0; u.seg++; if(u.seg>=u.path.length-1){ u.path=u.path.slice().reverse(); u.seg=0; } }
-          const A=u.path[u.seg], B=u.path[u.seg+1]||A; u.c.position.set(A[0]+(B[0]-A[0])*u.u,0,A[1]+(B[1]-A[1])*u.u); u.c.rotation.y=Math.atan2(B[0]-A[0],B[1]-A[1]);
+          const A=u.path[u.seg], B=u.path[u.seg+1]||A; u.c.position.set(A[0]+(B[0]-A[0])*u.u,u.y0,A[1]+(B[1]-A[1])*u.u); u.c.rotation.y=Math.atan2(B[0]-A[0],B[1]-A[1]);
           if(u.walk){ u.walk.weight=1; u.idle.weight=0; u.walk.timeScale=u.speed/1.1; }
         } else if(u.walk){ u.walk.weight=0; u.idle.weight=1; }
         if(!SET.calm||u.path) u.mixer.update(dt);
@@ -1401,7 +1417,7 @@ const EXTRAS_PEOPLE={
   conservatory:[{role:'crowd',at:[-6.4,-2.9],ry:2.9},{role:'staff',at:[-5.2,-3.1],ry:-2.6},{role:'crowd',at:[2.6,2.9],ry:0.4},{role:'crowd',at:[3.8,3.1],ry:-0.5},{role:'crowd',at:[-9.6,2.4],walk:[[-9.6,2.4],[8.5,2.4]],speed:0.8}],
   town_diner:[{role:'staff',at:[0.4,-5.2],ry:0},{role:'crowd',at:[-2.6,-2.5],ry:Math.PI},{role:'crowd',at:[-1.5,-2.5],ry:2.6},{role:'reporter',at:[2.8,-2.5],ry:Math.PI}],
   town_library:[{role:'crowd',at:[-5.8,-4.3],ry:Math.PI},{role:'reporter',at:[5.4,-4.3],ry:Math.PI},{role:'staff',at:[0.2,-4.4],ry:0}],
-  town_hall:[{role:'senator',at:[-1.5,-5.1],ry:0},{role:'staff',at:[1.5,-5.1],ry:0},{role:'crowd',at:[-3.4,-2.2],ry:2.8},{role:'crowd',at:[3.2,-2.2],ry:3.4}],
+  town_hall:[{role:'senator',at:[-0.75,-4.8],y:0.4,ry:0},{role:'staff',at:[0.75,-4.8],y:0.4,ry:0},{role:'crowd',at:[-3.4,-2.2],ry:2.8},{role:'crowd',at:[3.2,-2.2],ry:3.4}],
   town_polls:[{role:'staff',at:[0.9,-3.4],ry:0},{role:'crowd',at:[-5,-3.5],ry:Math.PI},{role:'crowd',at:[-2.6,-3.5],ry:Math.PI},{role:'reporter',at:[5,-3.5],ry:Math.PI}] };
 for(const [k,list] of Object.entries(EXTRAS_PEOPLE)){ const u0=UPGRADE[k]; UPGRADE[k]=()=>{ if(u0) u0(); peoplePlace(list.map(p=>({...p,noCol:true})),k.length*13+5); }; }
 
@@ -1498,7 +1514,7 @@ UPGRADE.pressroom=()=>{
     {role:'reporter',at:[-6.6,-6.7],ry:Math.PI},{role:'reporter',at:[5.2,-6.7],ry:Math.PI},{role:'reporter',at:[7.6,-6.7],ry:Math.PI},
     {role:'staff',at:[-3.7,-1.6],ry:Math.PI/2},{role:'staff',at:[3.7,-3.2],ry:-Math.PI/2},
     {role:'lobbyist',at:[-7.2,5.4],ry:Math.PI},{role:'lobbyist',at:[-4.8,5.4],ry:Math.PI},
-    {role:'reporter',at:[8,2],walk:[[8,2],[8,-5],[4.5,-5],[4.5,2]],speed:1},{role:'crowd',at:[-6,2.4],walk:[[-6,2.4],[-6,-4.4]],speed:0.9},
+    {role:'reporter',at:[8,2],walk:[[8,2],[8,-5],[5.4,-5],[5.4,2]],speed:1},{role:'crowd',at:[-6,2.4],walk:[[-6,2.4],[-6,-4.4]],speed:0.9},
   ],33);
 };
 
@@ -1552,8 +1568,8 @@ UPGRADE.capitol=()=>{
   });
   const P=(E.sc.daisSeats||[]).filter((s,i)=>i%2===0).map(([x,z,ry],i)=>({role:i===2?'senator':(i%2?'senator':'staff'),at:[x,z],ry:ry+Math.PI, y:0.42}));
   P.push(
-    {role:'crowd',at:[-8.2,9.2],ry:Math.PI},{role:'crowd',at:[-6.4,9.3],ry:Math.PI},{role:'crowd',at:[-4.6,9.1],ry:Math.PI},{role:'reporter',at:[-2.6,9.4],ry:Math.PI},
-    {role:'crowd',at:[2.6,9.3],ry:Math.PI},{role:'crowd',at:[4.4,9.1],ry:Math.PI},{role:'crowd',at:[6.2,9.4],ry:Math.PI},{role:'reporter',at:[8.2,9.0],ry:-2.8},
+    {role:'crowd',at:[-5.5,10.3],ry:Math.PI},{role:'crowd',at:[-6.4,9.3],ry:Math.PI},{role:'crowd',at:[-4.6,9.1],ry:Math.PI},{role:'reporter',at:[-2.6,9.4],ry:Math.PI},
+    {role:'crowd',at:[2.6,9.3],ry:Math.PI},{role:'crowd',at:[4.4,9.1],ry:Math.PI},{role:'crowd',at:[6.2,9.4],ry:Math.PI},{role:'reporter',at:[3.4,10.6],ry:-2.9},
     {role:'staff',at:[-4.3,1.7],ry:Math.PI/2});
   peoplePlace(P,57);
 };
@@ -1609,9 +1625,9 @@ UPGRADE.assembly=()=>{
   const P=[
     {role:'senator',at:[-5.4,-3.2],ry:0.3},{role:'senator',at:[-4.6,-3.4],ry:-0.5},{role:'lobbyist',at:[2.2,-3.3],ry:0.2},{role:'senator',at:[6.0,-3.4],ry:-0.3},
     {role:'staff',at:[8.8,3.2],ry:Math.PI},{role:'crowd',at:[-6.4,3.4],ry:2.8},
-    {role:'senator',at:[-5,-1.2],walk:[[-5,-1.2],[8.6,-1.2]],speed:1.05},{role:'staff',at:[8.6,-2.2],walk:[[8.6,-2.2],[-5.6,-2.2]],speed:1.15}];
+    {role:'senator',at:[-5,-1.2],walk:[[-5,-1.2],[8.6,-1.2]],speed:1.05},{role:'staff',at:[5.7,-2.2],walk:[[5.7,-2.2],[-5.6,-2.2]],speed:1.15}];
   const watch=(cx,rad,y,arcs,n,roleSeed)=>{ arcs.forEach(([a0,a1],ai)=>{ for(let k=0;k<n;k++){ const a=a0+(a1-a0)*(k+0.5)/n, x=cx+Math.cos(a)*(rad-0.9), z=Math.sin(a)*(rad-0.9); P.push({role:(k+ai+roleSeed)%4===0?'reporter':'crowd',at:[x,z],y,ry:Math.atan2(cx-x,-z),noCol:true}); } }); };
-  watch(hx,R,4.3,[[0.75,2.15]],5,0); watch(hx,R,4.3,[[-2.3,-2.0],[-1.14,-0.62]],2,1); watch(sx,SR,4.6,[[0.95,2.2]],4,1); watch(sx,SR,4.6,[[-2.36,-2.08],[-1.06,-0.79]],2,2);
+  watch(hx,R,4.3,[[0.75,2.15]],5,0); watch(hx,R,4.3,[[-2.3,-2.0],[-1.14,-0.62]],2,1); watch(sx,SR,4.6,[[0.95,2.2]],4,1); watch(sx,SR,4.6,[[-2.26,-2.04],[-1.07,-0.87]],2,2);
   peoplePlace(P,45);
 };
 
@@ -4029,7 +4045,7 @@ QUESTS.prologue=()=>new Promise(resolve=>{
   const order=['hesketh','pim','sela','ilse'];
   const objMeet=()=>{ const n=Object.keys(met).length; const nx=order.find(k=>!met[k]); if(nx){ const c=N[nx]; setObj(`Meet the four travelers in the dining car (${n}/4)`, c.position, 2.1); } else setObj('Find Professor Quill at the far end of the car', N.quill.position); };
   const N={};
-  N.conductor=mkNpc(LOOKS.conductor,-14.1,-1.3,Math.PI/2,'Conductor',()=>step(async()=>{
+  N.conductor=mkNpc(LOOKS.conductor,-12.8,-1.5,Math.PI/2,'Conductor',()=>step(async()=>{
     await talk('Conductor',['Tickets, tickets! Ah, a first-year for Clayzonia Academy. Welcome aboard the Union Line, overnight to Clayzonia.','Fair warning: the dining car is full of travelers tonight. Delegates, traders, diplomats. Every one of them comes from a country that runs itself differently.','Keep your bags close. Bandits stopped a freight train at the Comico border last month, and nobody had an army to protect it.','And hold on to your tea when we cross the Grey River. That old iron bridge is rusting, and nobody will pay to fix it.','Professor Quill is at the far end of the car. Meet the passengers on your way. You’ll learn more in this car than in a week of books.'],C.conductor);
     talked=true; objMeet(); }),{enabled:()=>!talked});
   N.hesketh=mkNpc(LOOKS.hesketh,-6+0.95,-1.45,-Math.PI/2,'Delegate Hesketh (Aldmere)',()=>step(async()=>{
@@ -5871,7 +5887,7 @@ function startImpeach(o={}){
   $('#hud').hidden=false; loadScene('assembly',[1,2.6,Math.PI]); E.player.visible=true; unlock(); if(typeof music==='function') music('hearing');
   const S=E.sc; asCrowd([],[]);
   S.hboard.draw({title:'IMPEACHMENT INQUIRY',sub:'House Judiciary Committee',big:'IN SESSION'}); S.sboard.draw({title:'COURT OF IMPEACHMENT',sub:'Awaiting articles from the House',big:'RECESS'});
-  const eze=asChar(LOOK4.eze,-1,-1.6,1,2.6), rowan=asChar(LOOK2.rowan,-25.8,1.2,-20,0), bell=asChar(LOOK4.bell,26.6,0.2,22,0), mont=asChar(LOOK4.montoya,6.8,2.8,1,0);
+  const eze=asChar(LOOK4.eze,-1,-1.6,1,2.6), rowan=asChar(LOOK2.rowan,-25.8,1.2,-20,0), bell=asChar(LOOK4.bell,26.6,0.2,22,0), mont=asChar(LOOK4.montoya,7.4,2.4,1,0);
   const props={}; IMP_EXHIBITS.forEach(e=>{ props[e.id]=box(0.5,0.08,0.36,M('#f2e6c8'),null,e.at[0],0.7,e.at[1]); box(0.7,0.66,0.5,M('#3a2716'),null,e.at[0],0.33,e.at[1]); col(e.at[0]-0.35,e.at[1]-0.25,e.at[0]+0.35,e.at[1]+0.25,0.7); });
   step(async()=>{
     await talk('Professor Eze',[`One more hearing in my wing, ${pname()}. This one belongs to Professor Montoya’s chapter.`,'In our story, the pretend president ignored the Gulf Islands Transparency Act after Congress passed it over his veto. Today you are a House manager. First the House investigates and impeaches. Then the Senate holds the trial.'],C.eze);
@@ -6067,6 +6083,7 @@ BUILD.court=function(){
   box(28,0.8,0.9,marble,null,0,9.6,6.6); asSign('EQUAL JUSTICE UNDER LAW',8,0.7,0,8.4,7.1,Math.PI,{f:'bold 70px Georgia',bg:'#ece6d8',fg:'#2a1d0c',border:'#c9a24a'});
   // the bench: nine chairs behind a long raised desk
   box(19,0.4,3.4,wood,null,0,0.2,-12); box(19,1.4,0.6,dark,null,0,0.7,-10.5); box(19.4,0.1,0.9,wood,null,0,1.45,-10.6); col(-9.8,-14,9.8,-10.2,1.5);
+  S.floorAt=(x,z)=>Math.abs(x)<9.5&&z<-10.3&&z>-13.7?0.4:groundAt(x,z,0.12);   // the judges' platform
   S.bench=[]; for(let i=0;i<9;i++){ const x=-8+i*2; box(0.8,1.8,0.6,M('#2a1d30'),null,x,1.3,-12.9); S.bench.push([x,-11.6]); }
   asSign('THE COURT OF REVIEW',6,0.8,0,6.2,-13.7,0,{f:'bold 76px Georgia',bg:'#22325e'}); asFlag(-10.6,-12.6,0); asFlag(10.0,-12.6,0);
   { const s=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),M('#a8822e')); s.position.set(0,3.9,-13.7); E.root.add(s); }
@@ -6241,7 +6258,7 @@ function startUnwritten(o={}){
   if(HUB) leaveHub(); RUN=null; setStage('');
   UNW={preview:!!o.preview,busy:false,phase:'intro',prep:{},votes:0,just:[]};
   $('#hud').hidden=false; loadScene('court',[0,11.2,Math.PI]); E.player.visible=true; unlock(); if(typeof music==='function') music('hearing');
-  const S=E.sc; const bell=asChar(LOOK4.bell,0,-11.6,0,0); const dani=asChar(LOOK2.dani,-6.6,2.4,0,-8), mont=asChar(LOOK4.montoya,4.6,-4.4,0,-8);
+  const S=E.sc; const bell=asChar(LOOK4.bell,0,-11.6,0,0); const dani=asChar(LOOK2.dani,-7.1,3.2,0,-8), mont=asChar(LOOK4.montoya,4.6,-4.4,0,-8);
   [1,2,3,4,5,6,7,8].forEach((n,i)=>{ const at=S.bench[i<4?i:i+1]; const c=asChar(LOOK4['j'+n],at[0],at[1],at[0],0); UNW.just.push({c,i,at,done:false,D:UNW_JUSTICES[i]}); });
   step(async()=>{
     await talk('Judge Bell',[`All rise. The Court of Review is now in session, ${pname()}. Today’s case: <i>Ruiz v. National Science Office</i>. Is the Gulf Islands Transparency Act constitutional?`,'You will argue for the reporters: that Congress may require the reports. Professor Montoya argues for the agency. Prepare your case, then take the lectern. You need five of nine votes; I am the ninth.'],C.bell);
@@ -7467,7 +7484,7 @@ function startHearing(o={}){
   HEAR={preview:!!o.preview,busy:false,phase:'intro',w:[],r:0};
   $('#hud').hidden=false; loadScene('capitol',[0,10,Math.PI]); E.player.visible=true; unlock(); if(typeof music==='function') music('hearing');
   const S=E.sc; const looks={quill:LOOKS.quill,pell:LOOK2.pell,tobias:LOOK2.tobias,eze:LOOK4.eze,montoya:LOOK4.montoya,bell:LOOK4.bell,dee:LOOK4.dee,dani:LOOK2.dani,ardent:LOOK4.ardent};
-  HEAR_W.forEach((D,i)=>{ const a=Math.PI+0.35+i*(Math.PI-0.7)/8; const x=Math.cos(a)*7.4, z=Math.sin(a)*7.4; const c=asChar(looks[D.look],x,z,0,0); HEAR.w.push({D,c,i,done:false}); });
+  HEAR_W.forEach((D,i)=>{ const a=Math.PI+0.35+i*(Math.PI-0.7)/8; const off=Math.abs(Math.abs(Math.cos(a)*7.4)-5.9)<0.2?7.95:7.4, x=Math.cos(a)*off, z=Math.sin(a)*off; const c=asChar(looks[D.look],x,z,0,0); HEAR.w.push({D,c,i,done:false}); });
   const rowan=asChar(LOOK2.rowan,4.6,3.6,0,0);
   [[-7,8.6],[-3.5,8.6],[3.5,8.6],[7,8.6],[-5.2,9.4],[5.2,9.4]].forEach(([x,z],i)=>asChar(LOOK4[['g1','g2','m3','m6','s4','l4'][i]],x,z,0,0));
   step(async()=>{
