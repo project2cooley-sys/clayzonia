@@ -1,0 +1,84 @@
+Clayzonia — remaster pass
+=========================
+
+This build adds a visual, motion and audio polish layer. Nothing in the lessons,
+scenes, chapter codes, scoring or narration script was changed.
+
+Files
+-----
+remaster.js   New. The whole polish layer. Loaded after game.js.
+game.js       Two changes only: asset paths and the audio master chain.
+index.html    One added line: <script src="remaster.js"></script>
+
+1. Missing models, background people and sounds now load
+--------------------------------------------------------
+The pack ships every model, sound and cutscene flat, next to index.html, so
+CHANGES.txt tells you to keep the files at the top level. But game.js was asking
+for them inside assets/ (assets/town.glb, assets/people/anims.glb,
+assets/audio/sfx/...). Every one of those requests returned 404, so the game ran
+without its GLB models, without the animated background people, and without the
+recorded button, gavel, stamp and ambience sounds.
+
+All three loaders now try the flat location first and keep assets/ and audio/ as
+fallbacks, so the game works whether the files sit next to index.html or in an
+assets folder. The 404s are gone from the console.
+
+2. Contact shadows
+------------------
+Every character gets a soft shadow blob at its feet so it sits on the ground
+instead of hovering. The walking surface is measured per scene with a raycast,
+because the paths and floors in this game are stacked a few centimetres apart.
+
+3. Soft directional shadows (optional, on by default on capable machines)
+------------------------------------------------------------------------
+Real cast shadows from the sun, with the shadow camera following the player.
+This is the one feature with a real GPU cost, so it turns itself on only when
+the machine reports six or more cores, and it is off whenever Graphics is set to
+Low. Teachers can turn it on or off with Settings > Soft shadows (cinematic).
+The choice is remembered.
+
+4. Colour grade, vignette and grain
+-----------------------------------
+A CSS layer over the 3D canvas adds a gentle vignette, a fine film grain and a
+warm-to-cool light lift. A very light saturation and contrast pass is applied to
+the canvas. Nothing sits over the interface, panels or text, and the layer never
+captures clicks or taps. Calm mode keeps the grade and softens the grain.
+
+5. Atmosphere
+-------------
+Slow floating dust motes near the camera for depth. They fade out in Calm mode
+and when the system asks for reduced motion.
+
+6. Smoother character motion
+----------------------------
+Walk cycles get a small torso roll and body bob, and standing characters get a
+slow breathing rise. This is layered on top of the existing animation, so every
+existing pose, gesture and cutscene still plays exactly as before. It is off in
+Calm mode and under prefers-reduced-motion.
+
+7. Audio master chain
+---------------------
+All WebAudio effects now run through a shared compressor and trim stage before
+the speakers, so overlapping footstep, gavel, stamp and ambience sounds no longer
+clip. Recorded narration and music play through their own audio elements, so the
+existing mix and volume sliders behave as before.
+
+Controls
+--------
+window.CZ is exposed for testing:
+  CZ.set({ shadows: true })        soft cast shadows on or off
+  CZ.set({ grade: false })         vignette, grain and canvas grade off
+  CZ.set({ contact: false })       contact shadows off
+  CZ.set({ dust: false })          dust motes off
+  CZ.set({ motion: false })        secondary motion off
+  CZ.set({ tone: true, exposure: 1.3 })   filmic tone mapping, off by default
+  CZ.ready                         true once the layer is attached to the engine
+
+Notes
+-----
+Tone mapping is deliberately off by default. Filmic tone mapping dulls the flat,
+bright palette this game is built on, so the grade keeps the original colours and
+adds depth instead.
+
+Recorded narration was not re-voiced in this pass. The existing Kokoro voice
+lines, music cues and cutscene audio are untouched.

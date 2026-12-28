@@ -247,14 +247,14 @@ let AC=null;
 /* recorded-quality UI and impact sounds (made for this game, in assets/audio/sfx); the synthesized beeps remain the fallback */
 const SFXS={buf:{}, loading:false, map:{ok:'ui_ok',no:'ui_no',chime:'ui_chime',page:'ui_page',step:'ui_step',buzz:'ui_no',click:'ui_click'}};
 function sfxLoad(){ if(SFXS.loading) return; SFXS.loading=true; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
-  for(const n of ['ui_ok','ui_no','ui_chime','ui_page','ui_step','ui_click','gavel','stamp','door_thud','press']) fetch('assets/audio/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&new Promise(res=>AC.decodeAudioData(b,res,()=>res(null)))).then(buf=>{ if(buf) SFXS.buf[n]=buf; }).catch(()=>{}); }
-function sample(name, vol=1, when=0){ const b=SFXS.buf[name]; if(!b||!SET.sound||!AC) return false; try{ const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol*(SET.calm?0.6:1)*Math.min(1.2,(SET.musicVol??0.5)*2); s.connect(g); g.connect(AC.destination); s.start(AC.currentTime+when); return true; }catch(e){ return false; } }
+  for(const n of ['ui_ok','ui_no','ui_chime','ui_page','ui_step','ui_click','gavel','stamp','door_thud','press']) czFetchBuf([n+'.mp3','assets/audio/sfx/'+n+'.mp3','audio/sfx/'+n+'.mp3']).then(b=>b&&new Promise(res=>AC.decodeAudioData(b,res,()=>res(null)))).then(buf=>{ if(buf) SFXS.buf[n]=buf; }).catch(()=>{}); }
+function sample(name, vol=1, when=0){ const b=SFXS.buf[name]; if(!b||!SET.sound||!AC) return false; try{ const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol*(SET.calm?0.6:1)*Math.min(1.2,(SET.musicVol??0.5)*2); s.connect(g); g.connect((window.CZ_OUT||(a=>a.destination))(AC)); s.start(AC.currentTime+when); return true; }catch(e){ return false; } }
 function sfx(kind){
   if(!SET.sound) return;
   sfxLoad(); if(SFXS.map[kind]&&sample(SFXS.map[kind],0.8)) return;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime;
     const notes={ok:[660,880],no:[220,180],chime:[523,659,784,1047],page:[880],step:[300]}[kind]||[440];
-    notes.forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=kind==='no'?'triangle':'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t+i*0.09); g.gain.exponentialRampToValueAtTime(0.12,t+i*0.09+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.09+0.35); o.connect(g).connect(AC.destination); o.start(t+i*0.09); o.stop(t+i*0.09+0.4); });
+    notes.forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=kind==='no'?'triangle':'sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t+i*0.09); g.gain.exponentialRampToValueAtTime(0.12,t+i*0.09+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.09+0.35); o.connect(g).connect((window.CZ_OUT||(a=>a.destination))(AC)); o.start(t+i*0.09); o.stop(t+i*0.09+0.4); });
   }catch(e){}
 }
 /* ---------- read aloud ---------- */
@@ -1109,7 +1109,7 @@ const PACK={cache:{}, base:'assets/', lib:{}, people:null, peopleLoading:null, a
 function packRng(seed){ let s=seed>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
 function packLoad(file){
   if(PACK.cache[file]) return PACK.cache[file];
-  return PACK.cache[file]=fetch(PACK.base+file).then(r=>{ if(!r.ok) throw new Error(file+' '+r.status); return r.arrayBuffer(); })
+  return PACK.cache[file]=czFetchBuf([file.split('/').pop(),file,PACK.base+file]).then(b=>{ if(!b) throw new Error(file+' missing'); return b; })
     .then(buf=>new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej)))
     .catch(e=>{ console.warn('pack',file,e); delete PACK.cache[file]; return null; });
 }
@@ -1216,11 +1216,11 @@ function ambLevel(){ return SET.sound?Math.min(1,(SET.musicVol??0.5)*1.6)*(SET.c
 function ambPlay(file, vol=0.35){
   if(!SET.sound) return null;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
-  const g=AC.createGain(); g.gain.value=0.0001; g.connect(AC.destination); const h={g,src:null,vol,dead:false}; PACK.amb.push(h);
+  const g=AC.createGain(); g.gain.value=0.0001; g.connect((window.CZ_OUT||(a=>a.destination))(AC)); const h={g,src:null,vol,dead:false}; PACK.amb.push(h);
   const key='a|'+file; const go=buf=>{ if(h.dead||!buf) return; const s=AC.createBufferSource(); s.buffer=buf; s.loop=true; s.loopStart=0.3; s.loopEnd=Math.max(1,buf.duration-0.3); s.connect(g); s.start(0, Math.random()*Math.max(1,buf.duration-2)); h.src=s;
     const t=AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol*ambLevel(),t+2.5); };
   if(PACK.cache[key]) PACK.cache[key].then(go);
-  else PACK.cache[key]=fetch(PACK.base+'audio/'+file).then(r=>r.arrayBuffer()).then(b=>new Promise((res,rej)=>AC.decodeAudioData(b,res,rej))).catch(()=>null), PACK.cache[key].then(go);
+  else PACK.cache[key]=czFetchBuf([file,'audio/'+file,PACK.base+'audio/'+file]).then(b=>b?new Promise((res,rej)=>AC.decodeAudioData(b,res,rej)):null).catch(()=>null), PACK.cache[key].then(go);
   return h;
 }
 function ambStopAll(){ if(!PACK.amb.length||typeof AC==='undefined'||!AC) { PACK.amb=[]; return; } const t=AC.currentTime;
@@ -1233,7 +1233,7 @@ function knock(kind, vol=1){
   sfxLoad(); if(sample(kind==='gavel'?'gavel':'press', vol*0.9)) return;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime, L=ambLevel()*vol;
     const hit=(at,f,dec,amp)=>{ const n=AC.createBufferSource(), b=AC.createBuffer(1,Math.floor(AC.sampleRate*dec),AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*dec*0.18));
-      n.buffer=b; const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=kind==='gavel'?2.5:1.2; const g=AC.createGain(); g.gain.value=amp*L; n.connect(bp); bp.connect(g); g.connect(AC.destination); n.start(t+at); };
+      n.buffer=b; const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=kind==='gavel'?2.5:1.2; const g=AC.createGain(); g.gain.value=amp*L; n.connect(bp); bp.connect(g); g.connect((window.CZ_OUT||(a=>a.destination))(AC)); n.start(t+at); };
     if(kind==='gavel'){ hit(0,900,0.25,0.9); hit(0.32,900,0.25,0.75); }
     else { hit(0,180,0.3,0.6); hit(0.05,1400,0.08,0.25); hit(0.42,220,0.25,0.4); hit(0.46,1600,0.06,0.2); }
   }catch(e){}
@@ -7740,3 +7740,15 @@ load(); if(LOCK) STATE={profile:null,done:{},journal:{},housePts:0,book:{},runes
   titleScreen();
 })();
 
+
+/* ---- asset path resolver: pack files ship flat next to index.html, some loaders ask for assets/ ---- */
+function czFetchBuf(paths){
+  let i=0;
+  const next=()=>{
+    if(i>=paths.length) return Promise.resolve(null);
+    const p=paths[i++];
+    return fetch(p).then(r=>{ if(!r.ok) throw new Error(r.status+" "+p); return r.arrayBuffer(); }).catch(next);
+  };
+  return next();
+}
+window.czFetchBuf=czFetchBuf;
