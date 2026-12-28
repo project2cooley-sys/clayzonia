@@ -96,11 +96,16 @@ Tested: all Chapter 4 and 9 lessons and both bosses played to the end, plus samp
 Not tested: a real Chromebook. Speeds measured here come from a computer with no graphics chip.
 
 ## Sound (`sound.js`) - waiting for the owner's preview
-- Theme music plays only on the title page and character select. All other music requests, the Charter Page fanfare included, are now silent.
-- Every location has its own quiet mix (table at the top of sound.js). The campfire and Cloister fountain get louder as you walk up to them.
-- Background sounds drop to under half while anyone speaks and to a quarter during clips. Calm mode halves them.
-- The Pressroom press thumps about a third as often; the Court gavel is much softer.
-- The Métis clip is muted because its soundtrack is only music. The other 11 clips have narration and effects, no music, and are unchanged.
-- The old music is still inside game.js, unused, in case it is wanted back.
-- New files: amb_room, amb_study, amb_train, amb_water, amb_wind, amb_night, amb_fire and knock_radio (.mp3), made with code.
-Measured: every location about -34 to -43 dB, far below the voices. Not tested: how it sounds to a person, or on Chromebook speakers.
+- Theme music plays only on the title page and character select. All other music requests, the Charter Page fanfare included, are silent.
+- Every background sound has a visible source. Voices need at least three people nearby with someone in view. Birdsong is one soft chirp every 9 to 22 seconds, from a bird on screen. Fire and fountain play only near them. A very low breeze (outdoors) or room tone (indoors) sits underneath.
+- The recorded birdsong and wind are no longer used (files kept). Settings > Background sounds: Off, Low (default), Medium. Calm mode halves them; they drop while anyone speaks.
+- The Pressroom press thumps about a third as often; the Court gavel is much softer. The Métis clip is muted because its soundtrack is only music; the other 11 clips have no music and are unchanged.
+- The old music is still inside game.js, unused. New files: amb_*.mp3 and knock_radio.mp3, made with code (amb_night is not used now).
+
+## City Hall, signs, flags and people (December 28, second round)
+- City Hall is bigger and raised one meter, with a columned porch and six real steps. The roof stays on; the camera moves in and follows the player through the door (roomNear, roomCam in game.js).
+- Every sign and flag in eight areas was checked by ray casting for obstructions and cut-off text. Fixed: House and Senate names, flags and vote boards; Situation Room, Cabinet Room and clock; Court of Review; platform sign; several posters. asSign now fits its lettering to the board.
+- Flags are one cloth each, so stripes no longer flicker.
+- People added: Union Station, Conservatory, diner, library, town hall, polling place. Far-away people are simplified in every area now, not only the Woods and Assembly.
+- Lost pages in Chapter 9, Levels 2 to 4 moved. The Level 3 page had been outside the fence, where no one could reach it.
+Tested: stairs climbed up and down with real key presses; 19 lessons and boss rounds replayed. Not tested: how it sounds to a person, a real Chromebook.

@@ -13,7 +13,7 @@
   if (typeof THREE === 'undefined' || typeof E === 'undefined' || !window.packInst) return;
   const T3 = THREE, low = () => SET.gfx === 'low', calm = () => {
     try { return SET.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return !!SET.calm; } };
-  const HERE = { woods: 1, assembly: 1 }, on = () => E.sc && HERE[E.sc.name] && !window.CZ_DETAIL.off;
+  const HERE = { woods: 1, assembly: 1 }, on = () => E.sc && HERE[E.sc.name] && !window.CZ_DETAIL.off, any = () => E.sc && !window.CZ_DETAIL.off;
   const V = (x = 0, y = 0, z = 0) => new T3.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ease = v => v * v * (3 - 2 * v), noRay = o => { o.raycast = () => {}; o.frustumCulled = false; return o; };
   window.CZ_DETAIL = { off: false };
@@ -133,7 +133,7 @@
   const act0 = T3.AnimationMixer.prototype.clipAction;      // in calm mode the game never moves them, so note their player here too
   T3.AnimationMixer.prototype.clipAction = function () { const d = this._root && this._root.userData && this._root.userData.czCrowd; if (d) d.mixer = this; return act0.apply(this, arguments); };
   const make0 = window.personMake;
-  window.personMake = function () { const c = make0.apply(this, arguments); if (c && on()) { c.userData.czCrowd = { c, far: false, ry: null, said: 0 }; state().people.push(c.userData.czCrowd); } return c; };
+  window.personMake = function () { const c = make0.apply(this, arguments); if (c && any()) { c.userData.czCrowd = { c, far: false, ry: null, said: 0 }; state().people.push(c.userData.czCrowd); } return c; };
   function still(p) {   // the person as one plain mesh, in the pose they are standing in
     if (calm()) mixUp.call(p.mixer, 0.01);   // stand naturally instead of in the model's blank pose
     p.c.updateMatrixWorld(true); const m = window.CZ_FREEZE(p.c); m.geometry.applyMatrix4(mA.copy(p.c.matrixWorld).invert()); const full = m.geometry; full.computeBoundingBox();
@@ -147,8 +147,8 @@
       const c = p.c.position; if (p.x !== undefined) p.moving = Math.hypot(c.x - p.x, c.z - p.z) > 0.002; p.x = c.x; p.z = c.z;
       p.d = Math.hypot(c.x - eye.x, c.z - eye.z, (c.y - eye.y) * 1.5); row.push(p); }
     row.sort((a, b) => a.d - b.d).forEach((p, i) => { const vis = seen(p.c.position.x, p.c.position.y + 1, p.c.position.z, 1.4), lim = R + (p.far ? 0 : 1.5);
-      p.c.visible = vis; setFar(p, !(vis && (i < max && p.d < lim || p.moving && p.d < 20)));
-      if (p.far || p.moving || p.c.position.y > 1) return;
+      p.c.visible = vis && (p.d > 9 || Math.hypot(p.c.position.x - E.cam.position.x, p.c.position.z - E.cam.position.z) > 0.95); setFar(p, !(vis && (i < max && p.d < lim || p.moving && p.d < 20)));
+      if (p.moving) p.ry = null; if (p.far || p.moving || p.c.position.y > 1.2) return;
       // close by: turn toward the player, and wave once
       if (p.ry === null) p.ry = p.c.rotation.y; const hi = p.d < 3.6 && !E.locked && !still0, want = hi ? Math.atan2(eye.x - p.c.position.x, eye.z - p.c.position.z) : p.ry;
       const dr = Math.atan2(Math.sin(want - p.c.rotation.y), Math.cos(want - p.c.rotation.y)); if (Math.abs(dr) > 0.01) p.c.rotation.y += dr * Math.min(1, dt * 3.5);
@@ -194,13 +194,13 @@
     // butterflies keep to the flowers nearest the player; leaves drift down around them
     const wing = new T3.PlaneGeometry(0.11, 0.15); wing.translate(0.055, 0, 0); wing.rotateX(-Math.PI / 2); const cols = ['#f4a261', '#ffd166', '#8ecae6', '#e76f8a', '#f1faee', '#b388eb'];
     const flies = noRay(new T3.InstancedMesh(wing, new T3.MeshLambertMaterial({ color: '#fff', side: T3.DoubleSide }), 12)); flies.material.userData.own = true; const home = cols.map((_, i) => ({ x: 0, z: 0, y: 0.8, u: i * 1.3 })), c = new T3.Color(); for (let i = 0; i < 12; i++) flies.setColorAt(i, c.set(cols[i >> 1])); add(flies);
-    const leafGeo = new T3.PlaneGeometry(0.1, 0.15), leaves = noRay(new T3.InstancedMesh(leafGeo, new T3.MeshLambertMaterial({ color: '#fff', side: T3.DoubleSide }), 18)); leaves.material.userData.own = true; for (let i = 0; i < 18; i++) leaves.setColorAt(i, c.set(['#c98b2b', '#a8552f', '#7f9a3a'][i % 3])); add(leaves);
+    const leafGeo = new T3.CircleGeometry(0.05, 6); leafGeo.scale(0.62, 1.25, 1); const leaves = noRay(new T3.InstancedMesh(leafGeo, new T3.MeshLambertMaterial({ color: '#fff', side: T3.DoubleSide }), 18)); leaves.material.userData.own = true; for (let i = 0; i < 18; i++) leaves.setColorAt(i, c.set(['#c98b2b', '#a8552f', '#7f9a3a'][i % 3])); add(leaves);
     const eu = new T3.Euler(), spots = []; S.sets.filter(s => /flower|Flowers/i.test(s.name)).forEach(s => spots.push(...s.at)); let pickT = 0;
     S.extras.push((t, dt) => { const go = !calm() && !low(); flies.visible = go && spots.length > 0; leaves.visible = go; if (!go) return;
       if ((pickT -= dt) < 0) { pickT = 1.5; const near = spots.map(a => [Math.hypot(a.x - eye.x, a.z - eye.z), a]).filter(a => a[0] > 1.4).sort((a, b) => a[0] - b[0]); home.forEach((h, i) => { const s = near[(i * 2) % Math.min(14, near.length || 1)]; if (s) h.to = s[1]; }); }
       if (flies.visible) { home.forEach((h, i) => { if (!h.to) return; if (!h.x) { h.x = h.to.x; h.z = h.to.z; } const gx = h.to.x + Math.sin(t * 0.9 + h.u) * 0.7, gz = h.to.z + Math.cos(t * 0.7 + h.u * 2) * 0.7, dx = gx - h.x, dz = gz - h.z; h.x += dx * Math.min(1, dt * 1.1); h.z += dz * Math.min(1, dt * 1.1); h.y = 0.75 + Math.sin(t * 2.3 + h.u) * 0.22;
         const flap = 0.25 + Math.abs(Math.sin(t * 9 + h.u)) * 1.1, yaw = Math.atan2(dx, dz); for (let w = 0; w < 2; w++) { q.setFromEuler(eu.set(0, yaw + (w ? Math.PI : 0), 0)); mA.compose(p0.set(h.x, h.y, h.z), q, one); mA.multiply(mB.makeRotationZ(flap)); flies.setMatrixAt(i * 2 + w, mA); } }); flies.instanceMatrix.needsUpdate = true; }
-      for (let i = 0; i < 18; i++) { const u = (t * (0.07 + (i % 5) * 0.012) + i * 0.137) % 1, a = i * 2.4, r = 1.5 + (i * 7 % 11) * 0.65, y = 5 * (1 - u); p0.set(Math.round(eye.x / 4) * 4 + Math.cos(a) * r + Math.sin(t + i) * 0.4, y, Math.round(eye.z / 4) * 4 + Math.sin(a) * r + Math.cos(t * 0.8 + i) * 0.4); q.setFromEuler(eu.set(t * 1.4 + i, i, Math.sin(t * 2 + i))); const k = Math.min(1, u * 6, (1 - u) * 8); leaves.setMatrixAt(i, mA.compose(p0, q, sc.set(k, k, k))); } leaves.instanceMatrix.needsUpdate = true; });
+      for (let i = 0; i < 18; i++) { const u = (t * (0.07 + (i % 5) * 0.012) + i * 0.137) % 1, a = i * 2.4, r = 1.5 + (i * 7 % 11) * 0.65, y = 5 * (1 - u); p0.set(Math.round(eye.x / 4) * 4 + Math.cos(a) * r + Math.sin(t + i) * 0.4, y, Math.round(eye.z / 4) * 4 + Math.sin(a) * r + Math.cos(t * 0.8 + i) * 0.4); q.setFromEuler(eu.set(t * 1.4 + i, i, Math.sin(t * 2 + i))); const k = Math.min(1, u * 6, (1 - u) * 8) * clamp((p0.distanceTo(E.cam.position) - 2.6) / 1.5); leaves.setMatrixAt(i, mA.compose(p0, q, sc.set(k, k, k))); } leaves.instanceMatrix.needsUpdate = true; });
   }
   function assemblyExtras() {
     // light falling from each dome, seen while you are in that room
@@ -216,10 +216,49 @@
       near.forEach(([d, a], i) => { const g = ease(clamp(((low() ? 3 : 6) - d) / 2)), an = 1.5 * Math.PI - a.ry, cx = Math.cos(an), cz = Math.sin(an), senate = a.x > 0, y = senate ? 0.86 : 0.885, back = senate ? 0.5 : 0.55, x = a.x - cx * back, z = a.z - cz * back, tw = Math.sin(a.ph * 9) * 0.25;
         const put = (im, j, side, up, turn) => { q.setFromEuler(new T3.Euler(0, a.ry + turn, 0)); im.setMatrixAt(j, mA.compose(p0.set(x - cz * side, y + up, z + cx * side), q, sc.set(g, g, g))); }; put(P, i * 2, -0.07, 0, tw); put(P, i * 2 + 1, -0.03, 0.009, tw + 0.3); put(K, i, 0.13, 0.008, 0.4); });
       P.count = near.length * 2; K.count = near.length; P.visible = K.visible = near.length > 0; P.instanceMatrix.needsUpdate = K.instanceMatrix.needsUpdate = true; });
-    // flags ripple when you are near
-    E.root.children.filter(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 1.5 && o.geometry.parameters.height === 0.8 && o.material.map).forEach((o, i) => { o.geometry = new T3.PlaneGeometry(1.5, 0.8, 10, 1); const a = o.geometry.attributes.position;
-      S.extras.push(t => { const d = Math.hypot(o.position.x - eye.x, o.position.z - eye.z); if (calm() || d > 11 || !seen(o.position.x, 2.9, o.position.z, 1)) return; const k = clamp((11 - d) / 5) * 0.09; for (let j = 0; j < a.count; j++) { const u = (a.getX(j) + 0.75) / 1.5; a.setZ(j, Math.sin(t * 3 - u * 6 + i) * k * u); } a.needsUpdate = true; }); });
   }
+
+  /* flags ripple when you are near */
+  function flags() {
+    E.root.traverse(o => { if (!o.userData || !o.userData.flag) return; const W = o.userData.flag, a = o.geometry.attributes.position, ph = o.position.x + o.position.z, at = o.getWorldPosition(V());
+      S.extras.push(t => { const d = Math.hypot(at.x - eye.x, at.z - eye.z); if (calm() || d > 12 || !seen(at.x, at.y, at.z, 1)) return; const k = clamp((12 - d) / 5) * 0.045 * W; for (let j = 0; j < a.count; j++) { const u = (a.getX(j) + W / 2) / W; a.setZ(j, Math.sin(t * 2.2 - u * 5 + ph) * k * u); } a.needsUpdate = true; }); });
+  }
+
+  /* ================= a few real birds, so that birdsong always has a bird behind it =================
+     They hop and peck a little way off, and fly to a new spot when the player walks up. */
+  const BIRDS = { woods: 5, cloister: 5, campus: 6, quad: 6 };
+  function birdShape() {
+    const P = [], C = [], c = new T3.Color(), put = (g, col, m) => { g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(m); const a = g.attributes.position; c.set(col); for (let i = 0; i < a.count; i++) { P.push(a.getX(i), a.getY(i), a.getZ(i)); C.push(c.r, c.g, c.b); } }, M4 = (x, y, z, sx, sy, sz, rx = 0) => new T3.Matrix4().compose(V(x, y, z), new T3.Quaternion().setFromEuler(new T3.Euler(rx, 0, 0)), V(sx, sy, sz));
+    put(new T3.SphereGeometry(1, 8, 6), '#ffffff', M4(0, 0.1, 0, 0.055, 0.055, 0.095, -0.25)); put(new T3.SphereGeometry(1, 8, 6), '#ffffff', M4(0, 0.175, 0.075, 0.042, 0.042, 0.045)); put(new T3.ConeGeometry(0.014, 0.05, 5), '#e09a2b', M4(0, 0.172, 0.135, 1, 1, 1, Math.PI / 2));
+    put(new T3.SphereGeometry(1, 7, 5), '#f3e3c8', M4(0, 0.085, 0.045, 0.043, 0.042, 0.06)); put(new T3.BoxGeometry(0.04, 0.01, 0.1), '#d8d8d8', M4(0, 0.115, -0.12, 1, 1, 1, 0.25)); for (const s of [-1, 1]) { put(new T3.BoxGeometry(0.007, 0.06, 0.007), '#7a5a32', M4(s * 0.02, 0.03, 0.01, 1, 1, 1)); put(new T3.SphereGeometry(0.007, 5, 4), '#14161c', M4(s * 0.036, 0.185, 0.095, 1, 1, 1)); }
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+  }
+  let birdGeo = null, wingGeo = null;
+  const open = (x, z) => { const B = E.sc.clampBox; if (B && (x < B[0] + 1 || z < B[1] + 1 || x > B[2] - 1 || z > B[3] - 1)) return false; if (E.sc.name === 'woods' && Math.hypot(x, z) > 13) return false; return !E.sc.colliders.some(k => x > k.x1 - 0.4 && x < k.x2 + 0.4 && z > k.z1 - 0.4 && z < k.z2 + 0.4); };
+  function spot(b, near) { for (let i = 0; i < 24; i++) { const a = Math.random() * 6.28, r = near + Math.random() * 6, x = eye.x + Math.sin(a) * r, z = eye.z + Math.cos(a) * r; if (open(x, z)) return [x, z]; } return null; }
+  function birdsTick(dt) {
+    const n0 = BIRDS[E.sc.name]; if (!n0 || E.mapMode || E.cine) { if (S.birds) S.birds.body.visible = S.birds.wing.visible = false; return; }
+    if (!S.birds) { if (age < 40) return; birdGeo = birdGeo || birdShape(); if (!wingGeo) { wingGeo = new T3.BufferGeometry(); wingGeo.setAttribute('position', new T3.Float32BufferAttribute([0, 0, 0.05, 0.17, 0, -0.01, 0, 0, -0.06], 3)); wingGeo.computeVertexNormals(); }
+      const n = low() ? 3 : n0, body = add(noRay(new T3.InstancedMesh(birdGeo.clone(), new T3.MeshLambertMaterial({ vertexColors: true }), n))), wing = add(noRay(new T3.InstancedMesh(wingGeo.clone(), new T3.MeshLambertMaterial({ color: '#fff', side: T3.DoubleSide }), n * 2))), c = new T3.Color(), cols = ['#8a6b4a', '#4a6fa5', '#a5533f', '#6d7480', '#8a6b4a', '#c9a24a'];
+      body.material.userData.own = wing.material.userData.own = true; for (let i = 0; i < n; i++) { body.setColorAt(i, c.set(cols[i])); wing.setColorAt(i * 2, c); wing.setColorAt(i * 2 + 1, c); }
+      S.birds = { body, wing, list: Array.from({ length: n }, (_, i) => ({ i, y: 0, ry: Math.random() * 6, ph: i * 1.7, fly: null, wait: 1 + Math.random() * 5 })) }; }
+    const B = S.birds, t = E.t, st = calm(); B.body.visible = true; let wings = false;
+    for (const b of B.list) {
+      if (b.x === undefined) { const s = spot(b, 4.5); if (!s) { mA.makeScale(0, 0, 0); B.body.setMatrixAt(b.i, mA); continue; } b.x = s[0]; b.z = s[1]; }
+      const d = Math.hypot(b.x - eye.x, b.z - eye.z); b.d = d;
+      if (!b.fly && (d > 19 || (d < 2.6 && !st))) { const s = spot(b, d > 19 ? 6 : 6.5); if (s) { if (d > 19 || st) { b.x = s[0]; b.z = s[1]; } else b.fly = { u: 0, a: [b.x, b.z], b: s, T: 1.4 + Math.hypot(s[0] - b.x, s[1] - b.z) * 0.13 }; } }
+      let y = 0, tip = 0;
+      if (b.fly) { const f = b.fly; f.u += dt / f.T; const u = Math.min(1, f.u), e = ease(u); b.x = f.a[0] + (f.b[0] - f.a[0]) * e; b.z = f.a[1] + (f.b[1] - f.a[1]) * e; y = Math.sin(Math.PI * u) * 2.6; b.ry = Math.atan2(f.b[0] - f.a[0], f.b[1] - f.a[1]); if (u >= 1) { b.fly = null; b.wait = 1 + Math.random() * 3; } }
+      else if (!st) { b.wait -= dt; if (b.wait < 0) { b.wait = 1.2 + Math.random() * 4; if (Math.random() < 0.5) b.peck = 1; else { const a = b.ry + (Math.random() - 0.5) * 2, x = b.x + Math.sin(a) * 0.35, z = b.z + Math.cos(a) * 0.35; if (open(x, z)) { b.ry = a; b.hop = { u: 0, a: [b.x, b.z], b: [x, z] }; } } }
+        if (b.hop) { const h = b.hop; h.u = Math.min(1, h.u + dt * 3.2); b.x = h.a[0] + (h.b[0] - h.a[0]) * h.u; b.z = h.a[1] + (h.b[1] - h.a[1]) * h.u; y = Math.abs(Math.sin(h.u * Math.PI * 2)) * 0.07; if (h.u >= 1) b.hop = null; }
+        if (b.peck) { b.peck -= dt * 1.1; tip = Math.max(0, Math.sin((1 - b.peck) * Math.PI * 2)) * 0.9; if (b.peck <= 0) b.peck = 0; } }
+      b.y = y; q.setFromEuler(new T3.Euler(tip, b.ry, 0, 'YXZ')); B.body.setMatrixAt(b.i, mA.compose(p0.set(b.x, y + 0.01, b.z), q, sc.set(1.25, 1.25, 1.25)));
+      for (let s = 0; s < 2; s++) { if (!b.fly) mB.makeScale(0, 0, 0); else { wings = true; mB.makeTranslation(0, 0.13, 0).multiply(mC.makeRotationZ(Math.sin(t * 26 + b.ph) * 0.9)); if (s) mB.makeScale(-1, 1, 1).multiply(mC.makeTranslation(0, 0.13, 0)).multiply(mC.makeRotationZ(Math.sin(t * 26 + b.ph) * 0.9)); } B.wing.setMatrixAt(b.i * 2 + s, mC.multiplyMatrices(mA, mB)); }
+    }
+    B.wing.visible = wings; B.body.instanceMatrix.needsUpdate = B.wing.instanceMatrix.needsUpdate = true;
+  }
+  /* sound.js asks this before it lets a bird sing: is one close by and on screen? */
+  window.CZ_BIRD = () => { if (!S || !S.birds || !S.birds.body.visible) return null; const l = S.birds.list.filter(b => b.d < 14 && !b.fly && seen(b.x, 0.2, b.z, 0.3)); return l.length ? l[Math.floor(Math.random() * l.length)] : null; };
 
   /* ================= leaving an area: hand back the memory its people used ================= */
   const clear0 = window.clearScene;
@@ -231,7 +270,9 @@
 
   /* ================= each frame ================= */
   function tick(dt) {
-    if (!on() || !E.root) { S = null; return; } state(); age++; tickN++; look();
+    if (!any() || !E.root) { S = null; return; } state(); age++; tickN++; look();
+    if (age === 8) flags(); birdsTick(dt);
+    if (!on()) { peopleTick(dt); for (const f of S.extras) f(E.t, dt); return; }
     if (age === 3) join(); else if (S.merged && tickN % 6 === 0) watchJoined();
     if (!S.dressed && (E.sc.name === 'assembly' ? age > 5 : S.trees.length)) { S.dressed = true; (E.sc.name === 'woods' ? woodsExtras : assemblyExtras)(); }
     treesTick(); for (const s of S.trees) placeSet(s, dt); for (const s of S.sets) placeSet(s, dt); peopleTick(dt); for (const f of S.extras) f(E.t, dt);

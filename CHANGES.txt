@@ -2,6 +2,8 @@ Clayzonia – Civics Lessons: changes in this build (December 10, 2026, update 2
 
 Sound (December 28, 2026)
 - Theme music plays only on the title page and character select. Every location now has its own quiet background sounds.
+- Background sounds follow what is really nearby: voices need people, chirps need a bird in view. New setting: Off, Low or Medium.
+- City Hall in the Boundary Woods is bigger, raised, and has steps that work. Signs and flags are no longer blocked or cut off.
 
 Boundary Woods and Assembly Wing (December 28, 2026)
 - Both areas draw far less, and gain more life as you get closer. See HANDOFF_BACK.md.

@@ -225,7 +225,7 @@ const BACKSTORIES = ['First in my family to go to Clayzonia Academy','Transferre
 
 /* ============ STATE, SETTINGS, UI WIDGETS ============ */
 const SKEY='charterhall_civics_v1';
-const SET={voices:true,readAloud:false,rate:1,large:false,calm:false,sound:true,gfx:'auto',timers:false,camSpeed:1,invert:false,music:true,musicVol:0.5};
+const SET={voices:true,readAloud:false,rate:1,large:false,calm:false,sound:true,gfx:'auto',timers:false,camSpeed:1,invert:false,music:true,musicVol:0.5,amb:'low'};
 let LOCK_CH=null, LOCK_ON=false;
 let STATE={profile:null,done:{},journal:{},housePts:0,book:{},runes:{},pages:{}};
 function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'null'); if(s){ Object.assign(STATE,s.state||{}); Object.assign(SET,s.set||{}); } else if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) SET.calm=true; }catch(e){} }
@@ -436,10 +436,11 @@ function openSettings(){
     <label>Reading speed <select id="s_rate"><option value="0.8">Slower</option><option value="1">Normal</option><option value="1.2">Faster</option></select></label>
     <label class="tog"><input type="checkbox" id="s_large" ${SET.large?'checked':''}> Large text</label>
     <label class="tog"><input type="checkbox" id="s_calm" ${SET.calm?'checked':''}> Calm mode (less motion and sound)</label>
-    <label class="tog"><input type="checkbox" id="s_sound" ${SET.sound?'checked':''}> Sound effects and background sounds</label>
+    <label class="tog"><input type="checkbox" id="s_sound" ${SET.sound?'checked':''}> Sound effects</label>
     <label class="tog"><input type="checkbox" id="s_music" ${SET.music?'checked':''}> Theme music (title page and character select)</label>
+    <label>Background sounds <select id="s_amb">${[['off','Off'],['low','Low'],['medium','Medium']].map(([v,l])=>`<option value="${v}" ${(SET.amb||'low')===v?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="tog"><input type="checkbox" id="s_narr" ${SET.narrator!==false?'checked':''}> Narrator voice in story scenes</label>
-    <label>Music and background volume <input type="range" id="s_mvol" min="0" max="1" step="0.05" value="${SET.musicVol??0.5}"></label>
+    <label>Music and sound effects volume <input type="range" id="s_mvol" min="0" max="1" step="0.05" value="${SET.musicVol??0.5}"></label>
     <label class="tog"><input type="checkbox" id="s_timers" ${SET.timers?'checked':''}> Show stage timers</label>
     <label>Graphics <select id="s_gfx"><option value="auto">Auto</option><option value="low">Low (smoother on older Chromebooks)</option></select></label>
     <label>Camera speed <input type="range" id="s_cam" min="0.4" max="2" step="0.1" value="${SET.camSpeed}"></label>
@@ -457,7 +458,7 @@ function openSettings(){
   p.querySelector('#s_rate').value=String(SET.rate); p.querySelector('#s_gfx').value=SET.gfx;
   const bind=(id,k,f=x=>x.checked)=>{ p.querySelector(id).onchange=e=>{ SET[k]=f(e.target); applySettings(); }; };
   bind('#s_voices','voices'); bind('#s_read','readAloud'); bind('#s_large','large'); bind('#s_calm','calm'); bind('#s_sound','sound'); bind('#s_timers','timers'); bind('#s_inv','invert');
-  bind('#s_music','music'); bind('#s_narr','narrator'); bind('#s_mvol','musicVol',x=>+x.value); bind('#s_rate','rate',x=>+x.value); bind('#s_gfx','gfx',x=>x.value); bind('#s_cam','camSpeed',x=>+x.value);
+  bind('#s_music','music'); bind('#s_amb','amb',x=>x.value); bind('#s_narr','narrator'); bind('#s_mvol','musicVol',x=>+x.value); bind('#s_rate','rate',x=>+x.value); bind('#s_gfx','gfx',x=>x.value); bind('#s_cam','camSpeed',x=>+x.value);
   p.querySelector('.x').onclick=closeModal; p.querySelector('#s_close').onclick=closeModal;
   p.querySelector('#s_quit').onclick=()=>{ MODAL=false; PREV=null; quitLevel(); };
   p.querySelector('#s_skip2').onclick=()=>{ for(const id of ['prologue','c1l1','c1l2','c2l1','c2l2','c2l3']) if(!STATE.done[id]) STATE.done[id]={pct:0,skipped:true,miss:[]};
@@ -1292,7 +1293,7 @@ UPGRADE.campus=()=>{
       const t=new THREE.CanvasTexture(c); for(const [x,ry] of [[8.6,0],[8.6,Math.PI]]){ const f=new THREE.Mesh(new THREE.CircleGeometry(0.42,20),new THREE.MeshBasicMaterial({map:t})); f.position.set(x,3.1,100.9+(ry?-0.03:0.03)); f.rotation.y=ry; E.root.add(f); }
       cyl(0.46,0.46,0.05,IRON,null,8.6,3.1,100.9,20).rotation.x=Math.PI/2; box(0.05,0.5,0.05,IRON,null,8.6,3.6,100.9); }
     asSign('UNION LINE · Clayzonia, Georgia to Washington, D.C. · The overnight train departs at dusk.',5.4,0.9,26,2.4,99.62,0,{f:'bold 40px Arial',bg:'#0B3C49',fg:'#ffffff',border:'#c9a24a'});
-    asSign('Please stand behind the yellow line.',3.2,0.5,4,2.2,99.62,0,{f:'bold 50px Arial',bg:'#f2d03a',fg:'#1F2933',border:'#1F2933'});
+    asSign('Please stand behind the yellow line.',3.2,0.5,6,2.2,99.62,0,{f:'bold 50px Arial',bg:'#f2d03a',fg:'#1F2933',border:'#1F2933'});
     // lamps along the platform
     for(const x of [-2,14,30]){ cyl(0.06,0.08,3.2,IRON,null,x,1.9,97.2,8); sph(0.22,M('#fff3c4',{basic:true}),null,x,3.6,97.2); }
     packLoad('furniture.glb').then(f=>{ if(!f||!E.sc||E.sc.name!=='campus') return; const F=packLib('furniture.glb',f);
@@ -1314,12 +1315,12 @@ UPGRADE.woods=()=>{
     E.root.traverse(o=>{ if(o.userData&&o.userData.legacy==='trees') o.visible=false; });
     const low=SET.gfx==='low';
     const ring={CommonTree_1:[],CommonTree_2:[],CommonTree_3:[],CommonTree_4:[],PineTree_1:[],PineTree_2:[],PineTree_3:[],BirchTree_1:[],BirchTree_2:[]}, kinds=Object.keys(ring);
-    const N=low?70:120; for(let i=0;i<N;i++){ const a=i/N*Math.PI*2+r()*0.05, rad=15.9+r()*(i%3===0?7:4.5), x=Math.cos(a)*rad, z=Math.sin(a)*rad; if(x>0&&Math.abs(z)<3.6) continue; ring[kinds[Math.floor(r()*kinds.length)]].push([x,z,r()*6.28,2.0+r()*0.9]); }
+    const N=low?70:120; for(let i=0;i<N;i++){ const a=i/N*Math.PI*2+r()*0.05, rad=15.9+r()*(i%3===0?7:4.5), x=Math.cos(a)*rad, z=Math.sin(a)*rad; if(x>0&&Math.abs(z)<3.6) continue; if(x>2.6&&x<13.6&&z>5&&z<13.4) continue; ring[kinds[Math.floor(r()*kinds.length)]].push([x,z,r()*6.28,2.0+r()*0.9]); }
     // the six trees inside the fence keep their spots (and their colliders)
-    [[-9,-11],[-12,6],[9,-12.6],[-5,12.6],[6,11.8],[-13,-3]].forEach(([x,z],i)=>ring[['CommonTree_2','PineTree_2','CommonTree_1','BirchTree_2','PineTree_3','CommonTree_3'][i]].push([x,z,r()*6.28,2.3]));
+    [[-9,-11],[-12,6],[9,-12.6],[-5,12.6],[-8.6,10.4],[-13,-3]].forEach(([x,z],i)=>ring[['CommonTree_2','PineTree_2','CommonTree_1','BirchTree_2','PineTree_3','CommonTree_3'][i]].push([x,z,r()*6.28,2.3]));
     for(const k of kinds) packInst(L,k,ring[k]);
     // undergrowth: kept off the two paths and away from every place people stand
-    const keep=[[0,-9,3.6],[-9,0,3.6],[0,9,3.6],[-6,-6.6,2.2],[7.4,7.4,4.2],[7.4,4.4,1.6],[9.8,3.4,1.8],[-11.2,2.6,2.2],[-9.4,7.8,1.8],[1.6,-7.4,1.6],[-7.4,1.6,1.6],[1.6,7.4,1.6],[9.6,-2,1.8],[12,0,2.2],[13.2,0,2],[-12.6,-4,1.4],[12.6,6.6,1.4],[-12.6,9,1.4]];
+    const keep=[[0,-9,3.6],[-9,0,3.6],[0,9,3.6],[-6,-6.6,2.2],[7.8,8.6,5.8],[7.8,3.9,2.4],[9.8,3.4,1.8],[-11.2,2.6,2.2],[-9.4,7.8,1.8],[1.6,-7.4,1.6],[-7.4,1.6,1.6],[1.6,7.4,1.6],[9.6,-2,1.8],[12,0,2.2],[13.2,0,2],[-12.6,-4,1.4],[12.6,6.6,1.4],[-12.6,9,1.4]];
     const free=(x,z,pad=0)=>Math.abs(x)>1.7+pad&&Math.abs(z)>1.7+pad&&Math.hypot(x,z)<13.9&&!keep.some(([kx,kz,kr])=>Math.hypot(x-kx,z-kz)<kr+pad);
     const scatter=(name,n,s0,s1,pad=0)=>{ const out=[]; let tries=0; while(out.length<n&&tries++<n*30){ const x=(r()*2-1)*14, z=(r()*2-1)*14; if(free(x,z,pad)) out.push([x,z,r()*6.28,s0+r()*(s1-s0)]); } packInst(L,name,out); return out; };
     scatter('Bush_1',low?6:12,1.0,1.5,0.3); scatter('Bush_2',low?5:10,1.0,1.4,0.3); scatter('BushBerries_1',low?3:6,1.0,1.3,0.3);
@@ -1337,46 +1338,72 @@ UPGRADE.woods=()=>{
     for(const [x,z,ry] of camps){ const tx=x-Math.sin(ry+0.9)*3.0, tz=z-Math.cos(ry+0.9)*3.0; col(tx-0.9,tz-0.9,tx+0.9,tz+0.9,1.8); }
   });
   woodsCityHall();
-  peoplePlace([{role:'senator',at:[5.9,8.2],ry:Math.PI,noCol:true},{role:'staff',at:[8.9,8.2],ry:Math.PI,noCol:true},{role:'crowd',at:[6.3,6.0],ry:0,noCol:true}],77);
+  peoplePlace([{role:'senator',at:[9.25,10.75],y:1,ry:Math.PI,noCol:true},{role:'staff',at:[10.6,10.2],y:1,ry:-2.4,noCol:true},{role:'crowd',at:[9.9,8.0],y:1,ry:-0.5,noCol:true}],77);
 };
 
-/* Clayzonia City Hall, in the Boundary Woods: a small walk-in council chamber (MegaKit walls, Kenney furniture) */
+/* Clayzonia City Hall, in the Boundary Woods: raised on a stone base, with a porch and steps the player really climbs */
 function woodsCityHall(){
-  const X0=4.4, X1=10.4, Z0=5.4, Z1=9.4, cx=(X0+X1)/2;
-  // retire the old block, its sign and its collider
-  E.root.traverse(o=>{ if(o.isMesh&&Math.abs(o.position.x-7.6)<0.05&&Math.abs(o.position.z-7.6)<0.05&&Math.abs(o.position.y-1)<0.05) o.visible=false; if(Math.abs(o.position.x-7.6)<0.05&&Math.abs(o.position.z-6.78)<0.05) o.visible=false; });
-  E.sc.colliders=E.sc.colliders.filter(c=>!(c.x1===6.4&&c.z1===6.8&&c.x2===8.8&&c.z2===8.4));
+  const X0=3.8, X1=11.8, Z0=6.4, Z1=11.8, cx=7.8, cz=(Z0+Z1)/2, FH=1, WH=3.6, PZ=5, S=E.sc;
+  // retire the old block, its sign and collider, and the stretch of fence that stood here
+  E.root.traverse(o=>{ if(!o.isMesh) return; const p=o.position, near=(x,y,z)=>Math.abs(p.x-x)<0.05&&Math.abs(p.z-z)<0.05&&(y==null||Math.abs(p.y-y)<0.05);
+    if(near(7.6,1,7.6)||near(7.6,null,6.78)) o.visible=false;
+    if(o.geometry.type==='BoxGeometry'&&Math.abs(o.geometry.parameters.height-1.3)<0.01&&Math.abs(o.geometry.parameters.width-0.14)<0.01&&p.x>X0-0.6&&p.x<X1+0.6&&p.z>Z0-0.6) o.visible=false; });
+  S.colliders=S.colliders.filter(c=>{ const x=(c.x1+c.x2)/2, z=(c.z1+c.z2)/2; return !(c.x1===6.4&&c.z1===6.8&&c.x2===8.8&&c.z2===8.4)&&!(x>X0-0.3&&x<X1+0.3&&z>Z0&&z<Z1+0.4); });
+  S.floorAt=(x,z)=>x>X0&&x<X1&&z>PZ&&z<Z1?FH:0;
+  const stone=M('#a39c8e'), stoneD=M('#857e71'), cream=M('#efe6d2'), brick=M('#7a3f30'), W=X1-X0;
+  // the base, the porch, and six even steps: each is as tall as it looks, so climbing works
+  box(W+0.5,FH,Z1-Z0+0.4,stoneD,null,cx,FH/2,cz+0.1); box(W+0.7,0.12,Z1-PZ+0.5,stone,null,cx,FH-0.055,(PZ+Z1)/2+0.05); box(W+0.5,FH-0.12,Z0-PZ+0.2,stoneD,null,cx,(FH-0.12)/2,(PZ+Z0)/2);
+  col(X0-0.25,PZ-0.05,X1+0.25,Z1+0.3,FH);
+  const RUN_=0.36, SW=1.5; for(let i=1;i<6;i++){ const h=FH*i/6, z=PZ-RUN_*(6-i); box(SW*2,h,PZ-z,i%2?stone:M('#aea798'),null,cx,h/2,(z+PZ)/2); col(cx-SW,z,cx+SW,PZ,h); }
+  { const L=RUN_*5+0.12, sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(L,0); sh.lineTo(L,FH+0.14); sh.lineTo(0,0.3); sh.lineTo(0,0);
+    for(const s of [-1,1]){ const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.28,bevelEnabled:false}),stoneD); m.rotation.y=-Math.PI/2; m.position.set(cx+s*(SW+0.14)+0.14,0,PZ-L); E.root.add(m); col(cx+s*(SW+0.14)-0.14,PZ-L,cx+s*(SW+0.14)+0.14,PZ,FH+0.6); } }
+  // porch columns, railings and the beam that carries the name
+  for(const dx of [-3.95,-1.75,1.75,3.95]){ cyl(0.17,0.2,WH-0.24,cream,null,cx+dx,FH+WH/2,PZ+0.35,14); box(0.52,0.14,0.52,cream,null,cx+dx,FH+0.07,PZ+0.35); box(0.5,0.12,0.5,cream,null,cx+dx,FH+WH-0.06,PZ+0.35); col(cx+dx-0.2,PZ+0.15,cx+dx+0.2,PZ+0.55,FH+WH); }
+  for(const s of [-1,1]){ box(1.9,0.08,0.1,cream,null,cx+s*2.85,FH+0.92,PZ+0.35); for(let k=0;k<6;k++) box(0.06,0.82,0.06,cream,null,cx+s*(2.1+k*0.3),FH+0.47,PZ+0.35); col(cx+s*2.85-0.95,PZ+0.25,cx+s*2.85+0.95,PZ+0.45,FH+0.95); }
+  for(const s of [-1,1]) for(const side of [0]){ const x=s<0?X0-0.12:X1+0.12; box(0.1,0.08,1.0,cream,null,x,FH+0.92,PZ+0.95); for(let k=0;k<3;k++) box(0.06,0.82,0.06,cream,null,x,FH+0.47,PZ+0.65+k*0.33); col(x-0.1,PZ+0.4,x+0.1,Z0,FH+0.95); }
+  const top=new THREE.Group(); E.root.add(top); const TY=FH+WH;
+  add(new THREE.Mesh(new THREE.BoxGeometry(W+0.7,0.62,0.4),cream),top,cx,TY+0.31,PZ+0.3); for(const x of [X0-0.05,X1+0.05]) add(new THREE.Mesh(new THREE.BoxGeometry(0.4,0.62,Z1-PZ),cream),top,x,TY+0.31,(PZ+Z1)/2+0.1);
+  { const HW=W/2+0.75, RH=2.1, sh=new THREE.Shape(); sh.moveTo(-HW,0); sh.lineTo(0,RH); sh.lineTo(HW,0); sh.lineTo(-HW,0);
+    const roof=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:Z1-PZ+0.9,bevelEnabled:false}),brick); roof.position.set(cx,TY+0.62,PZ-0.25); top.add(roof);
+    const f=new THREE.Shape(); f.moveTo(-HW+0.7,0.16); f.lineTo(0,RH-0.2); f.lineTo(HW-0.7,0.16); f.lineTo(-HW+0.7,0.16); const face=new THREE.Mesh(new THREE.ShapeGeometry(f),new THREE.MeshLambertMaterial({color:'#efe6d2',side:THREE.DoubleSide})); face.position.set(cx,TY+0.62,PZ-0.27); top.add(face); }
+  add(new THREE.Mesh(new THREE.BoxGeometry(W,0.1,Z1-PZ-0.4),M('#efe6d6')),top,cx,TY+0.05,(PZ+Z1)/2+0.2);
+  const sign=asSign('CLAYZONIA CITY HALL',5.6,0.52,cx,TY+0.31,PZ+0.08,Math.PI,{f:'bold 60px Georgia',bg:'#5a2a3a'}); top.attach?top.attach(sign):0;
   packLoad('town.glb').then(g=>{
-    if(!g||!E.sc||E.sc.name!=='woods') return; const T=packLib('town.glb',g);
-    packInst(T,'Floor_WoodDark',[5.4,7.4,9.4].flatMap(x=>[6.4,8.4].map(z=>[x,z,0,1])),{y:0.02});
-    packInst(T,'Wall_Plaster_Straight',[[5.4,Z0,0],[9.4,Z0,0],[X0,6.4,Math.PI/2],[X0,8.4,Math.PI/2],[X1,8.4,-Math.PI/2]]);
-    packInst(T,'Wall_Plaster_Door_Round',[[cx,Z0,0]]);
-    packInst(T,'Wall_Plaster_Window_Wide_Round',[[5.4,Z1,Math.PI],[7.4,Z1,Math.PI],[9.4,Z1,Math.PI],[X1,6.4,-Math.PI/2]]);
-    packInst(T,'Corner_Exterior_Brick',[[X0,Z0,0],[X1,Z0,-Math.PI/2],[X1,Z1,Math.PI],[X0,Z1,Math.PI/2]]);
-    packInst(T,'Stairs_Exterior_Straight',[[cx,Z0-0.95,Math.PI,0.7]]);
+    if(!g||!E.sc||E.sc!==S) return; const T=packLib('town.glb',g), sx=W/6, sy=WH/3.12, sz=(Z1-Z0)/4, wx=[X0+W/6,cx,X1-W/6], wz=[Z0+(Z1-Z0)/4,Z1-(Z1-Z0)/4];
+    packPut(T,'Floor_WoodDark',wx.flatMap(x=>wz.map(z=>[x,FH+0.005,z,0,sx,1,sz])));
+    packPut(T,'Wall_Plaster_Window_Wide_Round',[[wx[0],FH,Z0,0,sx,sy,1.2],[wx[2],FH,Z0,0,sx,sy,1.2],[wx[0],FH,Z1,Math.PI,sx,sy,1.2],[wx[2],FH,Z1,Math.PI,sx,sy,1.2],[X1,FH,wz[0],-Math.PI/2,sz,sy,1.2],[X0,FH,wz[0],Math.PI/2,sz,sy,1.2]]);
+    packPut(T,'Wall_Plaster_Door_Round',[[cx,FH,Z0,0,sx,sy,1.2]]);
+    packPut(T,'Wall_Plaster_Straight',[[cx,FH,Z1,Math.PI,sx,sy,1.2],[X0,FH,wz[1],Math.PI/2,sz,sy,1.2],[X1,FH,wz[1],-Math.PI/2,sz,sy,1.2]]);
+    packPut(T,'Corner_Exterior_Brick',[[X0,FH,Z0,0,1,WH/3,1],[X1,FH,Z0,-Math.PI/2,1,WH/3,1],[X1,FH,Z1,Math.PI,1,WH/3,1],[X0,FH,Z1,Math.PI/2,1,WH/3,1]]);
   });
   // walls block like walls, with the doorway open
-  col(X0-0.2,Z0-0.25,cx-0.7,Z0+0.2,4); col(cx+0.7,Z0-0.25,X1+0.2,Z0+0.2,4); col(X0-0.2,Z1-0.2,X1+0.2,Z1+0.25,4); col(X0-0.25,Z0,X0+0.2,Z1,4); col(X1-0.2,Z0,X1+0.25,Z1,4);
-  // a gable roof that lifts away while you are inside
-  const shape=new THREE.Shape(); shape.moveTo(-3.4,0); shape.lineTo(0,1.6); shape.lineTo(3.4,0); shape.lineTo(-3.4,0);
-  const roof=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:4.8,bevelEnabled:false}),M('#7a3f30')); roof.rotation.y=0; roof.position.set(cx,3.1,Z0-0.4); E.root.add(roof);
-  const ceil=box(6.2,0.1,4.4,M('#efe6d6'),null,cx,3.08,(Z0+Z1)/2);
-  asSign('CLAYZONIA CITY HALL',3.2,0.42,cx,3.55,Z0-0.36,Math.PI,{f:'bold 60px Georgia',bg:'#5a2a3a'});
-  E.onTick.push(()=>{ if(!E.pos) return; const inside=E.pos.x>X0&&E.pos.x<X1&&E.pos.z>Z0-0.3&&E.pos.z<Z1; roof.visible=!inside; ceil.visible=!inside; E.sc.camCollide=inside; });   // inside, the camera stops at the walls
+  const DW=0.92; for(const [a,b,c,d] of [[X0-0.2,Z0-0.2,cx-DW,Z0+0.2],[cx+DW,Z0-0.2,X1+0.2,Z0+0.2],[X0-0.2,Z1-0.2,X1+0.2,Z1+0.25],[X0-0.25,Z0,X0+0.2,Z1],[X1-0.2,Z0,X1+0.25,Z1]]) col(a,b,c,d,FH+WH);
+  // the roof stays on: the camera moves in close and follows the player through the doorway (see roomCam)
+  S.room={x1:X0,x2:X1,z1:Z0,z2:Z1,front:PZ,floor:FH,high:WH,door:cx,half:DW};
   // inside: the council table, a seal and flags, public seats, and a ballot box
   const sealTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const q=c.getContext('2d'); q.fillStyle='#5a2a3a'; q.beginPath(); q.arc(128,128,124,0,7); q.fill(); q.strokeStyle='#c9a24a'; q.lineWidth=10; q.beginPath(); q.arc(128,128,108,0,7); q.stroke(); q.fillStyle='#f6efe0'; q.font='bold 30px Georgia'; q.textAlign='center'; q.fillText('CITY OF',128,116); q.fillText('CLAYZONIA',128,152); return new THREE.CanvasTexture(c); })();
-  { const sd=new THREE.Mesh(new THREE.CircleGeometry(0.55,32),new THREE.MeshLambertMaterial({map:sealTex})); sd.position.set(cx,2.1,Z1-0.32); sd.rotation.y=Math.PI; E.root.add(sd); }
-  asFlag(cx-1.6,Z1-0.6,Math.PI); asFlag(cx+1.6,Z1-0.6,Math.PI);
-  box(0.6,0.9,0.5,M('#1f3f8f'),null,X1-0.8,0.45,Z0+0.8); box(0.3,0.02,0.05,M('#0d1a3a'),null,X1-0.8,0.91,Z0+0.8); col(X1-1.1,Z0+0.55,X1-0.5,Z0+1.05,0.9);
-  E.sc.councilAt=[[cx-1.4,Z1-1.25],[cx,Z1-1.25],[cx+1.4,Z1-1.25]];
+  { const sd=new THREE.Mesh(new THREE.CircleGeometry(0.75,32),new THREE.MeshLambertMaterial({map:sealTex})); sd.position.set(cx,FH+2.45,Z1-0.3); sd.rotation.y=Math.PI; E.root.add(sd); }
+  asFlag(cx-1.3,Z1-0.55,Math.PI,FH); asFlag(cx+2.8,Z1-0.55,Math.PI,FH);
+  box(0.6,0.9,0.5,M('#1f3f8f'),null,X1-0.8,FH+0.45,Z0+0.9); box(0.3,0.02,0.05,M('#0d1a3a'),null,X1-0.8,FH+0.91,Z0+0.9); col(X1-1.1,Z0+0.65,X1-0.5,Z0+1.15,FH+0.9);
+  S.councilAt=[[cx-1.4,Z1-1.35],[cx,Z1-1.35],[cx+1.4,Z1-1.35]];
   packLoad('furniture.glb').then(g=>{
-    if(!g||!E.sc||E.sc.name!=='woods') return; const L=packLib('furniture.glb',g);
-    packInst(L,'table',[[cx,(Z0+Z1)/2+0.7,0,2.3]]); col(cx-1.4,(Z0+Z1)/2+0.2,cx+1.4,(Z0+Z1)/2+1.2,0.9);
-    packInst(L,'chairDesk',E.sc.councilAt.map(([x,z])=>[x,z+0.35,Math.PI,1.8]));
-    packInst(L,'chair',[cx-1.8,cx-0.6,0.6+cx,1.8+cx].flatMap(x=>[[x,Z0+1.3,0,1.8]]));
-    packInst(L,'pottedPlant',[[X0+0.5,Z1-0.5,0,1.8]]); packInst(L,'books',[[cx-0.5,(Z0+Z1)/2+0.7,0.4,1.6]],{y:0.78});
+    if(!g||!E.sc||E.sc!==S) return; const L=packLib('furniture.glb',g), up={y:FH};
+    packInst(L,'table',[[cx,Z1-2.3,0,2.3]],up); col(cx-1.4,Z1-2.8,cx+1.4,Z1-1.8,FH+0.9);
+    packInst(L,'chairDesk',S.councilAt.map(([x,z])=>[x,z+0.3,Math.PI,1.8]),up);
+    packInst(L,'chair',[-2.6,-1.6,1.6,2.6].map(d=>[cx+d,Z0+1.3,0,1.8]),up);
+    packInst(L,'pottedPlant',[[X0+0.6,Z1-0.6,0,1.8]],up); packInst(L,'books',[[cx-0.5,Z1-2.3,0.4,1.6]],{y:FH+0.78});
   });
 }
+
+/* people for places that felt empty: they stand clear of lesson characters and paths */
+const EXTRAS_PEOPLE={
+  station:[{role:'crowd',at:[-5.4,1.9],ry:1.2},{role:'reporter',at:[-4.3,2.4],ry:-2},{role:'crowd',at:[2,3.6],ry:0.9},{role:'crowd',at:[3.1,4.3],ry:-2.1},{role:'crowd',at:[9,4.4],ry:1.4},{role:'staff',at:[10.2,4.2],ry:-1.5},{role:'crowd',at:[9.6,5.6],ry:3},{role:'staff',at:[16,-1.2],ry:3},{role:'reporter',at:[-20.6,3],ry:1.8},{role:'crowd',at:[-19.4,2.6],ry:-1.3},{role:'crowd',at:[-6,8.3],walk:[[-6,8.3],[9.5,8.3]],speed:0.95}],
+  conservatory:[{role:'crowd',at:[-6.4,-2.9],ry:2.9},{role:'staff',at:[-5.2,-3.1],ry:-2.6},{role:'crowd',at:[2.6,2.9],ry:0.4},{role:'crowd',at:[3.8,3.1],ry:-0.5},{role:'crowd',at:[-9.6,2.4],walk:[[-9.6,2.4],[8.5,2.4]],speed:0.8}],
+  town_diner:[{role:'staff',at:[0.4,-5.2],ry:0},{role:'crowd',at:[-2.6,-2.5],ry:Math.PI},{role:'crowd',at:[-1.5,-2.5],ry:2.6},{role:'reporter',at:[2.8,-2.5],ry:Math.PI}],
+  town_library:[{role:'crowd',at:[-5.8,-4.3],ry:Math.PI},{role:'reporter',at:[5.4,-4.3],ry:Math.PI},{role:'staff',at:[0.2,-4.4],ry:0}],
+  town_hall:[{role:'senator',at:[-1.5,-5.1],ry:0},{role:'staff',at:[1.5,-5.1],ry:0},{role:'crowd',at:[-3.4,-2.2],ry:2.8},{role:'crowd',at:[3.2,-2.2],ry:3.4}],
+  town_polls:[{role:'staff',at:[0.9,-3.4],ry:0},{role:'crowd',at:[-5,-3.5],ry:Math.PI},{role:'crowd',at:[-2.6,-3.5],ry:Math.PI},{role:'reporter',at:[5,-3.5],ry:Math.PI}] };
+for(const [k,list] of Object.entries(EXTRAS_PEOPLE)){ const u0=UPGRADE[k]; UPGRADE[k]=()=>{ if(u0) u0(); peoplePlace(list.map(p=>({...p,noCol:true})),k.length*13+5); }; }
 
 UPGRADE.court=()=>{
   ambPlay('murmur.mp3',0.16);
@@ -1562,7 +1589,8 @@ UPGRADE.assembly=()=>{
       // torus arcs run counter-clockwise from +x in their own plane; flip so they follow the slab
       rail.rotation.set(Math.PI/2,0,a0); E.root.add(rail);
       for(let k=0;k<=12;k++){ const a=a0+(a1-a0)*k/12; cyl(0.03,0.03,0.85,M('#c9a24a'),null,cx+Math.cos(a)*(rad-1.75),y+0.42,Math.sin(a)*(rad-1.75),6); } } };
-  gallery(hx,R,4.3,[[0.55,2.35],[-2.35,-0.55]]); gallery(sx,SR,4.6,[[0.75,2.4],[-2.4,-0.75]]);
+  // the north balconies open in the middle, so the vote boards can be read from the floor
+  gallery(hx,R,4.3,[[0.55,2.35],[-2.35,-1.95],[-1.19,-0.55]]); gallery(sx,SR,4.6,[[0.75,2.4],[-2.4,-2.04],[-1.1,-0.75]]);
   // the Senate's hundred desks get mahogany lids and chairs; the House rows get chairs behind them
   const desks=[]; for(const r of [4.2,5.6,7.0]){ const n=r===4.2?26:r===5.6?34:44; for(let i=0;i<n;i++){ const a=Math.PI-1.05+i*(2.1/(n-1)); if(Math.abs(a-Math.PI)<0.17) continue; desks.push([28+Math.cos(a)*r,Math.sin(a)*r,a,r]); } }
   { const g=new THREE.BoxGeometry(0.72,0.05,0.54), lid=new THREE.InstancedMesh(g,M('#3b2616'),desks.length), ink=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035,0.04,0.07,8),M('#c9a24a'),desks.length), o=new THREE.Object3D();
@@ -1583,7 +1611,7 @@ UPGRADE.assembly=()=>{
     {role:'staff',at:[8.8,3.2],ry:Math.PI},{role:'crowd',at:[-6.4,3.4],ry:2.8},
     {role:'senator',at:[-5,-1.2],walk:[[-5,-1.2],[8.6,-1.2]],speed:1.05},{role:'staff',at:[8.6,-2.2],walk:[[8.6,-2.2],[-5.6,-2.2]],speed:1.15}];
   const watch=(cx,rad,y,arcs,n,roleSeed)=>{ arcs.forEach(([a0,a1],ai)=>{ for(let k=0;k<n;k++){ const a=a0+(a1-a0)*(k+0.5)/n, x=cx+Math.cos(a)*(rad-0.9), z=Math.sin(a)*(rad-0.9); P.push({role:(k+ai+roleSeed)%4===0?'reporter':'crowd',at:[x,z],y,ry:Math.atan2(cx-x,-z),noCol:true}); } }); };
-  watch(hx,R,4.3,[[0.75,2.15],[-2.15,-0.75]],5,0); watch(sx,SR,4.6,[[0.95,2.2],[-2.2,-0.95]],4,1);
+  watch(hx,R,4.3,[[0.75,2.15]],5,0); watch(hx,R,4.3,[[-2.3,-2.0],[-1.14,-0.62]],2,1); watch(sx,SR,4.6,[[0.95,2.2]],4,1); watch(sx,SR,4.6,[[-2.36,-2.08],[-1.06,-0.79]],2,2);
   peoplePlace(P,45);
 };
 
@@ -1612,7 +1640,7 @@ function interact(o){ // {pos, r, name, obj, act, enabled}
   return it;
 }
 function npc(o, x, z, ry, name, act, extra={}){
-  const c=makeChar(o); c.position.set(x,0,z); c.rotation.y=ry; E.root.add(c);
+  const c=makeChar(o), fy=E.sc.floorAt?E.sc.floorAt(x,z):0; c.position.set(x,fy,z); c.rotation.y=ry; E.root.add(c);
   col(x-0.35,z-0.35,x+0.35,z+0.35);
   const it=interact({pos:V3(x,0,z), r:2.3, name, obj:c, act, ...extra});
   c.userData.it=it; return c;
@@ -1621,16 +1649,29 @@ function faceTo(c, x, z){ c.rotation.y=Math.atan2(x-c.position.x, z-c.position.z
 
 /* ---------- main loop ---------- */
 function snapCam(){ const p=camPos(); E.cam.position.copy(p); E.camY=E.pos.y; E.cam.lookAt(E.pos.x,E.pos.y+1.4,E.pos.z); }
+/* a building the player walks into with its roof on. roomNear: 0 outside, 1 indoors, easing across the porch.
+   roomCam: pull the camera toward the player until it is somewhere it could really be: outside, in the doorway, or in the room. */
+function roomNear(R){ const p=E.pos; if(p.y<0.3||p.x<R.x1||p.x>R.x2||p.z<R.front-1.5||p.z>R.z2) return 0; const k=clamp((p.z-R.front+0.3)/(R.z1+0.6-R.front),0,1); return k*k*(3-2*k); }
+function roomOk(R,x,y,z){ const top=R.floor+R.high;
+  if(x>R.x1+0.28&&x<R.x2-0.28&&z>R.z1+0.2&&z<R.z2-0.32) return y<top-0.22;                                      // in the room
+  if(Math.abs(x-R.door)<R.half-0.22&&z>R.z1-0.6&&z<=R.z1+0.2) return y<R.floor+2.3;                              // in the doorway
+  if(x>R.x1-0.45&&x<R.x2+0.45&&z>R.front-0.7&&z<R.z2+0.5) return z<R.z1-0.35&&y<top-0.2;                         // on the porch, under its ceiling
+  return true; }
+function roomCam(R,p){ const sx=E.pos.x, sz=E.pos.z, sy=(E.camY||0)+1.4; if(Math.hypot(sx-R.door,sz-R.z1)>16) return; const n=28; let k=1;
+  for(let i=1;i<=n;i++){ const t=i/n; if(!roomOk(R,sx+(p.x-sx)*t,sy+(p.y-sy)*t,sz+(p.z-sz)*t)){ k=Math.max(0.2,(i-1)/n); break; } }
+  if(k<1) p.set(sx+(p.x-sx)*k,sy+(p.y-sy)*k,sz+(p.z-sz)*k); }
 function camPos(){
   if(E.cine) return E.cine.pos.clone();
   if(E.mapMode){ const t=E.mapMode.t, d=E.camDist, py=E.camPitch; return V3(t.x+Math.sin(E.camYaw)*Math.cos(py)*d, 2+Math.sin(py)*d, t.z+Math.cos(E.camYaw)*Math.cos(py)*d); }
-  const d=E.camDist, py=E.camPitch;
+  const room=E.sc&&E.sc.room, near=room?roomNear(room):0;
+  const d=E.camDist+(Math.min(E.camDist,3)-E.camDist)*near, py=E.camPitch+(Math.min(E.camPitch,0.16)-E.camPitch)*near;
   const p=V3(E.pos.x+Math.sin(E.camYaw)*Math.cos(py)*d, (E.camY||0)+1.4+Math.sin(py)*d, E.pos.z+Math.cos(E.camYaw)*Math.cos(py)*d);
   const b=E.sc&&E.sc.clampBox; if(b){ p.x=clamp(p.x,b[0],b[2]); p.z=clamp(p.z,b[1],b[3]); p.y=Math.min(p.y,b[4]); }
   if(E.sc&&E.sc.camCollide){ const sx=E.pos.x, sz=E.pos.z, sy=(E.camY||0)+1.4, n=Math.ceil(d/0.4);
     for(let i=1;i<=n;i++){ const t=i/n, x=sx+(p.x-sx)*t, z=sz+(p.z-sz)*t, y=sy+(p.y-sy)*t; if(y>14) break; let hit=false;
       for(const c of E.sc.colliders){ if(c.h<2.5||(c.x2-c.x1<2&&c.z2-c.z1<2)) continue; if(x>c.x1-0.3&&x<c.x2+0.3&&z>c.z1-0.3&&z<c.z2+0.3){ hit=true; break; } }
       if(hit){ const k=Math.max(0.12,(i-1)/n); p.set(sx+(p.x-sx)*k, sy+(p.y-sy)*k, sz+(p.z-sz)*k); break; } } }
+  if(room) roomCam(room,p);
   p.y=Math.max(p.y,0.4); return p;
 }
 function loop(){
@@ -1671,7 +1712,7 @@ function loop(){
   // followers (companions)
   for(const f of E.followers){ const dx=E.pos.x-f.position.x, dz=E.pos.z-f.position.z, d=Math.hypot(dx,dz); let sp=0; if(d>1.8){ sp=Math.min(5.5,(d-1.6)*3); f.position.x+=dx/d*sp*dt; f.position.z+=dz/d*sp*dt; f.rotation.y=Math.atan2(dx,dz);} animChar(f,sp,dt); }
   // camera
-  const want=camPos(); E.cam.position.lerp(want, Math.min(1,dt*7)); if(E.mapMode) E.cam.lookAt(E.mapMode.look); else if(E.cine) E.cam.lookAt(E.cine.look); else E.cam.lookAt(E.pos.x,(E.camY||0)+1.35,E.pos.z);
+  const want=camPos(); E.cam.position.lerp(want, Math.min(1,dt*7)); if(E.sc.room&&!E.cine&&!E.mapMode) roomCam(E.sc.room,E.cam.position); if(E.mapMode) E.cam.lookAt(E.mapMode.look); else if(E.cine) E.cam.lookAt(E.cine.look); else E.cam.lookAt(E.pos.x,(E.camY||0)+1.35,E.pos.z);
   // interactions
   let best=null,bd=1e9;
   for(const it of E.inter){ if(!it.enabled()) continue; const d=Math.hypot(it.pos.x-E.pos.x,it.pos.z-E.pos.z); if(d<it.r && d<bd){bd=d;best=it;} }
@@ -5070,10 +5111,17 @@ SCENE_CUE.assembly='study';
 /* ---------- the Assembly Wing: the House (west), one hall, the Senate (east) ---------- */
 function asRing(cx,R,H,m,gap,half,N,solidRing=true,y0=0){ for(let i=0;i<N;i++){ const a=i/N*Math.PI*2; const d=Math.atan2(Math.sin(a-gap),Math.cos(a-gap)); if(Math.abs(d)<half) continue;
   const x=cx+Math.cos(a)*R, z=Math.sin(a)*R, w=2*Math.PI*R/N+0.06; const b=box(w,H,0.5,m,null,x,y0+H/2,z); b.rotation.y=-a-Math.PI/2; if(solidRing) col(x-0.75,z-0.75,x+0.75,z+0.75); } }
-function asSign(text,w,h,x,y,z,ry,o={}){ const t=textTex([{t:text,f:(o.f||'bold 54px Georgia'),lh:64}],{bg:o.bg||'#1f3f8f',fg:o.fg||'#f5e9c8',w:1024,h:Math.round(1024*h/w),top:o.top||Math.round(512*h/w)+18,border:o.border||'#d9a92e'});
+function asSign(text,w,h,x,y,z,ry,o={}){ const W=1024, H=Math.round(1024*h/w), f=o.f||'bold 54px Georgia', px0=+(/(\d+)px/.exec(f)||[0,54])[1];
+  const g=asSign.g=asSign.g||document.createElement('canvas').getContext('2d'); let px=Math.round(px0*1.6), lines=[];
+  // the lettering always fits its board, and is as large as the board allows
+  for(;;px-=2){ g.font=f.replace(/\d+px/,px+'px'); lines=['']; let wide=0; for(const wd of text.split(' ')){ const k=lines.length-1, q=lines[k]?lines[k]+' '+wd:wd; if(lines[k]&&g.measureText(q).width>W-96) lines.push(wd); else lines[k]=q; } for(const l of lines) wide=Math.max(wide,g.measureText(l).width);
+    const tall=lines.length*px*1.16; if(px<=16||(wide<=W-96&&tall<=H-44&&(lines.length===1||H>240||px<=px0))) break; }
+  const lh=px*1.16, t=textTex(lines.map(l=>({t:l,f:f.replace(/\d+px/,px+'px'),lh,gap:0.01})),{bg:o.bg||'#1f3f8f',fg:o.fg||'#f5e9c8',w:W,h:H,pad:20,top:H/2-(lines.length-1)*lh/2+px*0.34,border:o.border||'#d9a92e'});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t})); m.position.set(x,y,z); m.rotation.y=ry; E.root.add(m); return m; }
-function asFlag(x,z,ry){ const c=document.createElement('canvas'); c.width=380; c.height=200; drawNRFlag(c.getContext('2d'),380,200); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
-  cyl(0.04,0.05,3.4,M('#c9a24a'),null,x,1.7,z,8); const f=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.8),new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})); f.position.set(x+Math.cos(ry)*0.78,2.9,z-Math.sin(ry)*0.78); f.rotation.y=ry; E.root.add(f); }
+/* one cloth, one picture, so nothing overlaps and flickers; detail.js lets it ripple when the player is near */
+function asCloth(w,h,x,y,z,ry,draw){ const c=document.createElement('canvas'); c.width=380; c.height=Math.round(380*h/w); draw(c.getContext('2d'),c.width,c.height); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4;
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(w,h,10,1),new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})); f.position.set(x+Math.cos(ry)*(w/2+0.03),y,z-Math.sin(ry)*(w/2+0.03)); f.rotation.y=ry; f.userData.flag=w; E.root.add(f); return f; }
+function asFlag(x,z,ry,y=0){ cyl(0.04,0.05,3.4,M('#c9a24a'),null,x,y+1.7,z,8); return asCloth(1.5,0.8,x,y+2.9,z,ry,(g,w,h)=>drawNRFlag(g,w,h)); }
 /* a tally board: draws the current count on a wall */
 function asBoard(x,y,z,ry,title){ const cv=document.createElement('canvas'); cv.width=1024; cv.height=440; const tex=new THREE.CanvasTexture(cv); tex.encoding=THREE.sRGBEncoding;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(6,2.58),new THREE.MeshBasicMaterial({map:tex})); m.position.set(x,y,z); m.rotation.y=ry; E.root.add(m);
@@ -5120,8 +5168,8 @@ BUILD.assembly=function(){
   // the Speaker's rostrum on the west wall
   box(4,0.5,8,wood,null,-29.8,0.25,0); box(2.6,1.0,5.5,wood,null,-30.4,0.5,0); box(0.5,1.1,6,dark,null,-27.6,0.55,0); box(0.6,0.08,6.2,gold,null,-27.6,1.12,0);
   box(0.9,1.8,0.9,M('#5a1a22'),null,-31.2,1.9,0); box(1.2,0.12,2.6,dark,null,-30,1.06,0);
-  col(-32.4,-4.2,-27.35,4.2,1.2); asFlag(-31.6,-2.6,Math.PI/2); asFlag(-31.6,2.6,Math.PI/2);
-  { const s=new THREE.Mesh(new THREE.CircleGeometry(1.3,40),M('#a8822e')); const s2=new THREE.Mesh(new THREE.RingGeometry(1.3,1.5,40),M('#3a2716')); s2.position.set(-31.68,5.4,0); s2.rotation.y=Math.PI/2; E.root.add(s2); s.position.set(-31.7,5.4,0); s.rotation.y=Math.PI/2; E.root.add(s); asSign('HOUSE OF REPRESENTATIVES',5.6,0.7,-31.6,7.2,0,Math.PI/2,{f:'bold 50px Georgia'}); }
+  col(-32.4,-4.2,-27.35,4.2,1.2); asFlag(-30.95,-2.2,Math.PI/2); asFlag(-30.95,3.7,Math.PI/2);
+  { const s=new THREE.Mesh(new THREE.CircleGeometry(1.3,40),M('#a8822e')); const s2=new THREE.Mesh(new THREE.RingGeometry(1.3,1.5,40),M('#3a2716')); s2.position.set(-31.3,5.6,0); s2.rotation.y=Math.PI/2; E.root.add(s2); s.position.set(-31.32,5.6,0); s.rotation.y=Math.PI/2; E.root.add(s); asSign('HOUSE OF REPRESENTATIVES',5.8,0.72,-31.05,7.65,0,Math.PI/2,{f:'bold 50px Georgia'}); }
   S.hopper=box(0.7,0.9,0.7,dark,null,-26.4,0.45,3.1); col(-26.75,2.75,-26.05,3.45,0.95);
   // benches in three curved rows, with a center aisle to the well
   const bench=[]; for(const r of [7,9,11]){ const n=Math.round(r*2.1/1.6*1.05); for(let i=0;i<=n;i++){ const a=-1.08+i*(2.16/n); if(Math.abs(a)<0.13) continue;
@@ -5139,21 +5187,21 @@ BUILD.assembly=function(){
   box(0.5,1,9.4,M('#ece6d8'),null,9.55,6.6,0);
   for(let i=0;i<16;i++){ const a=i/16*Math.PI*2; const d=Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)); if(Math.abs(d)<0.5||i===12) continue; cyl(0.32,0.36,7,M('#f4efe4'),null,sx+Math.cos(a)*(SR-0.9),3.5,Math.sin(a)*(SR-0.9),12); }
   { const d=new THREE.Mesh(new THREE.SphereGeometry(SR,36,12,0,Math.PI*2,0,Math.PI/2),M('#f2ede2',{ds:true})); d.position.set(sx,7,0); E.root.add(d); }
-  box(3,0.5,6.4,wood,null,28.6,0.25,0); box(1.8,1,4.2,wood,null,29.1,0.5,0); box(0.45,1.05,4.6,dark,null,27.4,0.52,0); box(0.8,1.7,0.8,M('#22325e'),null,29.7,1.85,0);
-  col(27.15,-3.3,31,3.3,1.2); asFlag(29.9,-2.4,-Math.PI/2); asFlag(29.9,2.4,-Math.PI/2);
-  asSign('UNITED STATES SENATE',4,0.55,30.2,5,0,-Math.PI/2,{f:'bold 72px Georgia',bg:'#22325e'});
+  box(3,0.5,6.4,wood,null,28.6,0.25,0); box(1.8,1,4.2,wood,null,29.1,0.5,0); box(0.45,1.05,4.6,dark,null,27.4,0.52,0); box(0.7,1.7,0.8,M('#22325e'),null,28.0,1.85,0);
+  col(27.15,-3.3,31,3.3,1.2); asFlag(28.15,-3.0,-Math.PI/2); asFlag(28.15,1.5,-Math.PI/2);
+  asSign('UNITED STATES SENATE',4.4,0.6,28.1,5,0,-Math.PI/2,{f:'bold 72px Georgia',bg:'#22325e'});
   const desks=[]; for(const r of [4.2,5.6,7.0]){ const n=r===4.2?26:r===5.6?34:44; for(let i=0;i<n;i++){ const a=Math.PI-1.05+i*(2.1/(n-1)); if(Math.abs(a-Math.PI)<0.17) continue; desks.push([28+Math.cos(a)*r,Math.sin(a)*r,a]); } }
   { const g=new THREE.BoxGeometry(0.66,0.78,0.48), ms=new THREE.InstancedMesh(g,M('#5a3a24'),desks.length), o=new THREE.Object3D();
     desks.forEach(([x,z,a],i)=>{ o.position.set(x,0.39,z); o.rotation.set(0,-a-Math.PI/2,0); o.updateMatrix(); ms.setMatrixAt(i,o.matrix); col(x-0.3,z-0.3,x+0.3,z+0.3,0.85); }); E.root.add(ms); S.nDesks=desks.length; }
-  S.sboard=asBoard(sx,4.3,-9.85,0,'UNITED STATES SENATE');
+  S.sboard=asBoard(sx,4.3,-9.5,0,'UNITED STATES SENATE');
   asSign('SENATE · 100',3,0.5,9.3,5.4,0,-Math.PI/2,{f:'bold 80px Georgia',bg:'#22325e'});
   // a lost page, and the way out
   interact({pos:V3(1,0,3.6),r:1.8,name:'Back to campus',verb:'Go',labelY:2.8,enabled:()=>!BUSY&&!RUN,act:()=>{ if(typeof IMP!=='undefined'&&IMP) impLeave(); else if(typeof VETO!=='undefined'&&VETO) vetoLeave(); else campusWalk('assembly'); }});
 };
 
 /* ---------- shared cast ---------- */
-function asChar(look,x,z,fx,fz){ const c=makeChar(look); c.position.set(x,0,z); faceTo(c,fx,fz); E.root.add(c); col(x-0.35,z-0.35,x+0.35,z+0.35); return c; }
-function asTalker(c,name,act,enabled,pos){ c.userData.it=interact({pos:pos||c.position.clone(),r:2.4,name,obj:c,act,...(enabled?{enabled}:{})}); return c; }
+function asChar(look,x,z,fx,fz){ const c=makeChar(look); c.position.set(x,E.sc.floorAt?E.sc.floorAt(x,z):0,z); faceTo(c,fx,fz); E.root.add(c); col(x-0.35,z-0.35,x+0.35,z+0.35); return c; }
+function asTalker(c,name,act,enabled,pos){ c.userData.it=interact({pos:pos||c.position.clone(),r:2.4,name,obj:c,act,labelY:2.35+c.position.y,...(enabled?{enabled}:{})}); return c; }
 const AS_HOUSE_SPOTS=[[-22,3.5],[-20,-5],[-17,6],[-24,-6.5],[-16,-2.8],[-21,8.5]];
 const AS_SEN_SPOTS=[[22.5,3.15],[22.5,-3.15],[22.5,5.5],[22.5,-5.5],[23.4,-1.68]];
 function asCrowd(skipH=[],skipS=[]){ const out={h:[],s:[]};
@@ -5598,7 +5646,7 @@ BUILD.tower=function(){
     box(20.2,0.9,0.08,trim,null,0,y+0.6,-10.1); box(20.2,0.9,0.08,trim,null,0,y+0.6,10.1); box(0.08,0.9,20.2,trim,null,-10.1,y+0.6,0); box(0.08,0.9,20.2,trim,null,10.1,y+0.6,0);
     for(let i=-9;i<=9;i+=3){ box(1.2,2.1,0.06,dark,null,i,y+1.2,-12.15+0.2); box(1.1,0.9,0.05,M('#f2e2b0',{basic:true}),null,i,y+2.7,-12.1+0.2); } }
   box(24.4,0.3,24.4,M('#e7dccb'),null,0,14.1,0); box(8,0.1,8,M('#cfe6ff',{basic:true}),null,0,13.95,0);
-  { const ck=asSign('XII',2.6,2.6,0,11.8,-11.92,0,{f:'bold 140px Georgia',bg:'#f5e9c8',fg:'#2a1d0c',border:'#2a1d0c'}); }
+  { const ck=asSign('XII',2.4,2.4,0,11.45,-10.04,0,{f:'bold 140px Georgia',bg:'#f5e9c8',fg:'#2a1d0c',border:'#2a1d0c'}); }
   // the presidential seal in the floor
   { const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'); g.fillStyle='#1f3f8f'; g.beginPath(); g.arc(256,256,250,0,7); g.fill(); g.strokeStyle='#c9a24a'; g.lineWidth=14; g.beginPath(); g.arc(256,256,232,0,7); g.stroke();
     g.fillStyle='#c9a24a'; for(let i=0;i<13;i++){ const a=i/13*Math.PI*2; g.beginPath(); g.arc(256+Math.cos(a)*170,256+Math.sin(a)*170,12,0,7); g.fill(); }
@@ -5617,11 +5665,11 @@ BUILD.tower=function(){
     for(const [n,x,y,col] of lands){ g.fillStyle=col; g.beginPath(); g.ellipse(x,y,150,80,0.2,0,7); g.fill(); g.fillStyle='#f5e9c8'; g.font='bold 26px Georgia'; g.textAlign='center'; g.fillText(n,x,y+8); }
     g.fillStyle='#d9a92e'; g.beginPath(); g.arc(600,470,12,0,7); g.fill(); g.fillText('THE GULF ISLANDS',600,505);
     const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; const m=new THREE.Mesh(new THREE.PlaneGeometry(5.2,2.64),new THREE.MeshBasicMaterial({map:t})); m.position.set(-11.9,3.4,0); m.rotation.y=Math.PI/2; E.root.add(m); }
-  asSign('SITUATION ROOM',3,0.5,-11.9,5.3,0,Math.PI/2,{f:'bold 70px Georgia',bg:'#22325e'});
+  asSign('SITUATION ROOM',3.4,0.6,-10.04,5.2,0,Math.PI/2,{f:'bold 70px Georgia',bg:'#22325e'});
   // south: the Cabinet table with fifteen seats
   box(10,0.12,2.2,wood,null,0,0.95,5.6); for(const dx of [-4.6,4.6]) for(const dz of [-0.9,0.9]) box(0.14,0.9,0.14,dark,null,dx,0.45,5.6+dz); col(-5.1,4.5,5.1,6.7,1);
   S.seats=[]; for(let i=0;i<15;i++){ const side=i<8?-1:1, j=i<8?i:i-8, n=i<8?8:7, x=-4.2+j*(8.4/(n-1)), z=5.6+side*1.55; box(0.6,1,0.6,M('#7d1426'),null,x,0.5,z); S.seats.push([x,z+side*0.75]); }
-  asSign('THE CABINET ROOM',3.4,0.5,0,4.2,11.92,Math.PI,{f:'bold 70px Georgia',bg:'#1f3f8f'});
+  asSign('THE CABINET ROOM',3.4,0.5,0,4.15,11.6,Math.PI,{f:'bold 70px Georgia',bg:'#1f3f8f'});
   // pedestals for lessons 2 and 3
   S.peds=[]; [-6,-3.6,-1.2,1.2,3.6,6].forEach(x=>{ cyl(0.45,0.55,1.1,M('#e9e2d3'),null,x,0.55,1.2,16); col(x-0.5,0.7,x+0.5,1.7,1.1); S.peds.push([x,1.2]); });
   interact({pos:V3(0,0,10.6),r:1.8,name:'Back to campus',verb:'Go',labelY:2.8,enabled:()=>!BUSY&&!RUN,act:()=>campusWalk('executive')});
@@ -6020,8 +6068,8 @@ BUILD.court=function(){
   // the bench: nine chairs behind a long raised desk
   box(19,0.4,3.4,wood,null,0,0.2,-12); box(19,1.4,0.6,dark,null,0,0.7,-10.5); box(19.4,0.1,0.9,wood,null,0,1.45,-10.6); col(-9.8,-14,9.8,-10.2,1.5);
   S.bench=[]; for(let i=0;i<9;i++){ const x=-8+i*2; box(0.8,1.8,0.6,M('#2a1d30'),null,x,1.3,-12.9); S.bench.push([x,-11.6]); }
-  asSign('THE COURT OF REVIEW',6,0.8,0,6.2,-13.92,0,{f:'bold 76px Georgia',bg:'#22325e'}); asFlag(-10.6,-12.6,0); asFlag(10.6,-12.6,0);
-  { const s=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),M('#a8822e')); s.position.set(0,3.9,-13.9); E.root.add(s); }
+  asSign('THE COURT OF REVIEW',6,0.8,0,6.2,-13.7,0,{f:'bold 76px Georgia',bg:'#22325e'}); asFlag(-10.6,-12.6,0); asFlag(10.0,-12.6,0);
+  { const s=new THREE.Mesh(new THREE.CircleGeometry(1.2,40),M('#a8822e')); s.position.set(0,3.9,-13.7); E.root.add(s); }
   box(0.9,1.2,0.6,dark,null,0,0.6,-7.6); col(-0.45,-7.9,0.45,-7.3,1.2);
   for(const x of [-4.6,4.6]){ box(3.4,0.1,1.4,wood,null,x,0.85,-5.4); box(3.2,0.8,0.1,dark,null,x,0.4,-4.8); col(x-1.7,-6.1,x+1.7,-4.7,0.9); }
   // gallery benches
@@ -7076,7 +7124,7 @@ BUILD.woods=function(){
   const trunk=M('#5a3a24'), leaf1=M('#2f5f3a'), leaf2=M('#3f7f4a');
   for(let i=0;i<64;i++){ const a=i/64*Math.PI*2, r=16+((i*53)%7)*0.7, x=Math.cos(a)*r, z=Math.sin(a)*r; if(Math.abs(z)<2.5&&x>0) continue;
     cyl(0.25,0.32,2,trunk,null,x,1,z,6); const h=4+((i*31)%5)*0.6; const c=new THREE.Mesh(new THREE.ConeGeometry(1.6,h,8),i%2?leaf1:leaf2); c.position.set(x,2+h/2,z); E.root.add(c); }
-  for(const [x,z] of [[-9,-11],[-12,6],[9,-12.6],[-5,12.6],[6,11.8],[-13,-3]]){ cyl(0.25,0.32,2,trunk,null,x,1,z,6); const c=new THREE.Mesh(new THREE.ConeGeometry(1.5,5,8),leaf2); c.position.set(x,4.5,z); E.root.add(c); col(x-0.4,z-0.4,x+0.4,z+0.4); }
+  for(const [x,z] of [[-9,-11],[-12,6],[9,-12.6],[-5,12.6],[-8.6,10.4],[-13,-3]]){ cyl(0.25,0.32,2,trunk,null,x,1,z,6); const c=new THREE.Mesh(new THREE.ConeGeometry(1.5,5,8),leaf2); c.position.set(x,4.5,z); E.root.add(c); col(x-0.4,z-0.4,x+0.4,z+0.4); }
   E.root.children.slice(nTree0).forEach(o=>{ if(o.geometry&&(o.geometry.type==='ConeGeometry'||o.geometry.type==='CylinderGeometry')) o.userData.legacy='trees'; });
   // the boundary fence, with the open gate to campus (east)
   for(let i=0;i<48;i++){ const a=i/48*Math.PI*2; const x=Math.cos(a)*14.6, z=Math.sin(a)*14.6; if(Math.abs(z)<2.4&&x>0) continue; box(0.14,1.3,0.14,M('#2f3238'),null,x,0.65,z); }
@@ -7084,7 +7132,7 @@ BUILD.woods=function(){
   box(0.2,3,0.2,M('#2f3238'),null,14.6,1.5,-2.4); box(0.2,3,0.2,M('#2f3238'),null,14.6,1.5,2.4); box(0.1,0.2,4.8,M('#2f3238'),null,14.6,3,0);
   // three camps: federal (north), state (west), county (south)
   const camp=(x,z,name,c1,c2)=>{ box(3.2,0.1,2.4,M('#7a6a4a'),null,x,0.02,z); box(2,0.08,1,M('#6b4a2e'),null,x,0.9,z); box(0.1,0.85,0.1,M('#3a2716'),null,x-0.9,0.45,z); box(0.1,0.85,0.1,M('#3a2716'),null,x+0.9,0.45,z); col(x-1,z-0.5,x+1,z+0.5,0.95);
-    cyl(0.04,0.05,3.4,M('#c9a24a'),null,x+1.6,1.7,z,8); const f=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.8),new THREE.MeshLambertMaterial({color:c1,side:THREE.DoubleSide})); f.position.set(x+2.3,2.9,z); E.root.add(f); box(1.4,0.2,0.02,M(c2),null,x+2.3,2.9,z+0.01);
+    cyl(0.04,0.05,3.4,M('#c9a24a'),null,x+1.6,1.7,z,8); asCloth(1.4,0.8,x+1.6,2.9,z,0,(g,w,h)=>{ g.fillStyle=c1; g.fillRect(0,0,w,h); g.fillStyle=c2; g.fillRect(0,h*0.375,w,h*0.25); });
     asSign(name,2.6,0.42,x,2,z+(z<0?0.55:-0.55),z<0?0:Math.PI,{f:'bold 56px Georgia',bg:c1,fg:'#fff8ec',border:c2}); };
   camp(0,-9,'UNITED STATES','#1f3f8f','#fff8ec'); camp(-9,0,'STATE OF GEORGIA','#9e1b32','#c9a24a'); camp(0,9,'CLAYTON COUNTY','#2f6f4f','#c9a24a');
   S.camps={federal:[0,-7.6],state:[-7.6,0],county:[0,7.6]};
@@ -7130,7 +7178,7 @@ QUESTS.c9l2=xStationQuest({...BW_LEAD,label:'The supreme law',
   outro:()=>['The national government is supreme within its powers. The states are sovereign within theirs. Where exactly the line falls, Americans have argued for more than two hundred years.'],
   final:{q:'The islands case: if Congress validly passes a law that only federal agencies may study the islands, and a state law says otherwise, which wins?',o:['The federal law, because of the Supremacy Clause','The state law, because of the 10th Amendment','The older law','The governor decides'],a:0,why:'Foreign affairs and national security are national powers, and valid federal law is supreme.',hint:'Look at Article VI.',concept:'Supremacy Clause'},
   cards:[['A bar near the Navy Yard · April 7, 2092','The defector','Bev had kept a pack of peppermint gum behind the register for nine months, with a sticky note: FOR THE SAD ASTRONAUT. He came every night: the same stool, the same whiskey, the same long stare into the glass. On the night of April 7, a woman sat down beside him. Bev never saw her come in. Rafe Duarte had watched Cyrus Williams die on the steps of a temple nine thousand years ago. <i>“Hi, Rafe,”</i> she said. <i>“You’re dead,”</i> he whispered. <i>“No. I was hiding. You look terrible.”</i> He put his face in his hands, right there at the bar. Later, Bev slid the gum across the counter. He unwrapped a piece and put it in his mouth, and started to cry all over again. Then he told Cyrus what Lena Sato was going to do to the eastern power grid.']],
-  lost:[12.6,6.6,'“This Constitution, and the Laws of the United States which shall be made in Pursuance thereof… shall be the supreme Law of the Land…” (Article VI)']});
+  lost:[12.5,4.2,'“This Constitution, and the Laws of the United States which shall be made in Pursuance thereof… shall be the supreme Law of the Land…” (Article VI)']});
 QUEST_SETUP.c9l3=()=>{};
 QUESTS.c9l3=xStationQuest({...BW_LEAD,label:'Article V',
   intro:()=>[`${pname()}, people are saying the Constitution could be rewritten by a convention of the states. Could it? How?`,'The counter on that board tracks an imaginary amendment. Take it through every step of Article V.'],
@@ -7149,7 +7197,7 @@ QUESTS.c9l3=xStationQuest({...BW_LEAD,label:'Article V',
   outro:()=>['Two-thirds to propose, three-fourths to ratify. Eleven thousand proposals, twenty-seven amendments. The Founders made the Constitution hard to change, so that a frightened majority couldn’t rewrite it overnight.'],
   final:{q:'Why did the Founders make amending the Constitution so difficult?',o:['So changes need broad agreement across the country, not just a passing majority','So it could never change','So the president controls it','So only judges could change it'],a:0,why:'It is hard, but it has happened 27 times.',hint:'It takes broad agreement.',concept:'Amendment process'},
   cards:[['From Maine to Georgia · April 14, 2092','Emergency','Reynolds could not stop the cold. He could only get ready for it. For six days he called it what it looked like: a late cold snap. The Guard moved generators into armories from Virginia to Maine. FEMA pre-positioned fuel and blankets. Governors and mayors readied schools, churches and libraries as warming centers. One columnist mocked the president for “preparing for a blizzard in April.” The cold came out of Canada on April 14, worse than any forecast, with a screaming wind from a clear sky. At 9:03 p.m., the lights went out from Maine to Georgia. Ninety million people found themselves in the dark. And within the hour, warming centers opened, run by states, counties, cities and volunteers, because a government had been standing in the dark with a flashlight before anyone else got there.']],
-  lost:[-12.6,9,'“The Congress, whenever two thirds of both Houses shall deem it necessary, shall propose Amendments to this Constitution…” (Article V)']});
+  lost:[-10.6,5.6,'“The Congress, whenever two thirds of both Houses shall deem it necessary, shall propose Amendments to this Constitution…” (Article V)']});
 QUEST_SETUP.c9l4=()=>{};
 QUESTS.c9l4=xStationQuest({...BW_LEAD,label:'Georgia at home',
   intro:()=>[`Last lesson in the woods, ${pname()}, and it’s about home. Clayton County, Jonesboro, your school district.`,'Visit the county camp, City Hall, the state camp and the referendum box. Bring good questions.'],
@@ -7157,7 +7205,7 @@ QUESTS.c9l4=xStationQuest({...BW_LEAD,label:'Georgia at home',
     {name:'County commissioner',look:LOOK4.comm,at:[1.6,7.4],face:[0,0],say:'Georgia has a hundred and fifty-nine counties. Clayton is one of the smallest by land and one of the busiest. Our board of commissioners runs it.',obj:'Visit the <b>Clayton County</b> camp',
       qs:[{q:'Which services does a Georgia county usually provide?',o:['Courts, property records, roads, the jail and elections','Printing money and declaring war','Licensing airline pilots','Running the U.S. Postal Service'],a:0,why:'Counties carry out many state functions locally.',hint:'Counties do local versions of state jobs.',concept:'County government'},
           {q:'What is the biggest source of local government money?',o:['Property taxes','Federal income taxes','Speeding tickets alone','Selling bonds to other countries'],a:0,why:'They also collect sales taxes, fees and grants.',hint:'Think about homes and land.',concept:'Local revenue'}]},
-    {name:'Jonesboro mayor',look:LOOK4.mayor,at:[6,6.4],face:[0,0],say:'Jonesboro is the Clayton County seat. Our city charter, granted by the state, sets up a mayor and a city council. We run the city police, parks and water.',obj:'Meet the <b>mayor</b> at City Hall',
+    {name:'Jonesboro mayor',look:LOOK4.mayor,at:[6.2,8.0],face:[7.8,5],say:'Jonesboro is the Clayton County seat. Our city charter, granted by the state, sets up a mayor and a city council. We run the city police, parks and water.',obj:'Meet the <b>mayor</b> at City Hall',
       q:{q:'Where does a city get its authority to exist?',o:['A charter granted by the state','The U.S. Constitution directly','The county sheriff','The president'],a:0,why:'Local governments are created by the state.',hint:'Think about a charter.',concept:'City government'}},
     {name:'State official',look:LOOK4.gov,at:[-7.4,1.6],face:[0,0],say:'The state builds highways, runs the prisons and the universities, and sends money to every school district.',obj:'Visit the <b>State of Georgia</b> camp',
       q:{q:'What is the relationship between Georgia and its local governments?',o:['Local governments are created by the state and act within the powers the state gives them, including home rule','Counties are independent countries','Cities can overrule state law','Local governments answer only to Washington'],a:0,why:'The state sets the framework; home rule gives local control over many matters.',hint:'Who creates whom?',concept:'State and local government'}},
@@ -7167,7 +7215,7 @@ QUESTS.c9l4=xStationQuest({...BW_LEAD,label:'Georgia at home',
   outro:()=>['The government you meet most often isn’t in Washington. It’s the county clerk, the city water department, the school board, and the sheriff. And it answers to you, at the ballot box, in referendums and recalls.'],
   final:{q:'Voters remove a county commissioner before her term ends. What is that called?',o:['A recall','A referendum','An initiative','An impeachment'],a:0,why:'Georgia allows recall elections.',hint:'The official is called back.',concept:'Initiative, referendum and recall'},
   cards:[['The Capitol · April 15, 2092','The vote','The Capitol ran on generators that night, its dome glowing alone above a dark city, while half a million people on the frozen Mall held candles and made the low, wordless hum. Not all of them were kneeling. Scattered through the crowd, in twos and threes, people were just standing. Nobody counted them. In the House chamber, the president asked Congress for one thing: to wait a week, until the lights were back on. <i>“A free people does not need to decide its future in the dark.”</i> The House passed the Emergency Charter, 224 to 211. Connor had counted on fifty-five votes in the Senate. The clerk read the tally into a silence so deep the hum could be heard through the walls: <b>“The yeas are forty-eight. The nays are fifty-two. The measure is not agreed to.”</b>']],
-  lost:[4,13.2,'“The General Assembly is hereby authorized to provide by general law for the recall of public officials who hold elective office.” (Constitution of the State of Georgia, Article II)']});
+  lost:[-2.2,12.8,'“The General Assembly is hereby authorized to provide by general law for the recall of public officials who hold elective office.” (Constitution of the State of Georgia, Article II)']});
 
 /* ---------- BOSS: The Supremacy Standoff ---------- */
 const SUP_CASES=[
