@@ -46,6 +46,7 @@
     }
     return nameKey(name);
   }
+  const light = c => { const k = new THREE.Color(c || '#000000'); return k.r * 0.3 + k.g * 0.59 + k.b * 0.11 > 0.42; };
   const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
   /* a design for someone who is not on the character sheet, from the game's own colours */
   let plain = 0;
@@ -115,10 +116,13 @@
       const n = (m.name || '');
       let c = null;
       if (/^skin/i.test(n)) c = new THREE.Color(look.skin || '#c68a5e').multiplyScalar(/dark/i.test(n) ? 0.85 : 1);
+      // the women's heads name their eyes Brown and their eyebrows Hair_Brown: keep both darker than fair or gray hair
+      else if (part === 'Head' && n === 'Brown' && /^w_/.test(look.base)) c = look.eyes || '#2a1a12';
+      else if (part === 'Head' && n === 'Hair_Brown') c = look.brow || (light(look.hair) ? shade(look.hair, 0.5) : look.hair);
       else if (part === 'Head') { if (look.allHair || !/^(eye|red|black|white)/i.test(n)) c = look.hair || '#2a1c14'; }
       else if (part === 'Legs' && look.legs) c = look.legs;
       else if (part === 'Feet' && look.shoes) c = look.shoes;
-      else c = look.cloth[n];
+      else c = look.gown && look.gown.sleeves && part === 'Body' && (n === 'Suit' || (n === 'Black' && /^w_/.test(look.base))) ? look.gown.color : look.cloth[n];
       const out = c != null ? lambert(c, true) : lambert('#ffffff', true);
       if (c == null) out.color.copy(m.color);
       out.name = n;
@@ -312,9 +316,11 @@
       const eyes = all.filter(m => partOf(m) === 'Head'), ey = head.min.y + hs.y * 0.42;
       const face = bounds(eyes, p => Math.abs(p.x) < 0.07 && Math.abs(p.y - ey) < 0.035);
       const fz = face.isEmpty() ? head.max.z : face.max.z;
+      const eyeM = eyes.filter(m => /^(Eye|Brown)$/.test(m.material.name || '')), eb = bounds(eyeM), er = bounds(eyeM, p => p.x > 0);
+      const gy = eb.isEmpty() ? ey : eb.min.y + 0.011, gx = er.isEmpty() ? 0.041 : Math.max(0.034, Math.min(0.046, (er.min.x + er.min.x + 0.026) / 2)), gz = eb.isEmpty() ? fz : eb.max.z;
       if (look.glasses) {
-        for (const x of [-0.047, 0.047]) put('Head', new THREE.TorusGeometry(0.032, 0.006, 6, 18), '#c9a24a', x, ey, fz + 0.012);
-        put('Head', B(0.03, 0.006, 0.006), '#c9a24a', 0, ey + 0.008, fz + 0.012);
+        for (const x of [-gx, gx]) put('Head', new THREE.TorusGeometry(0.0255, 0.0034, 6, 20), '#a9812f', x, gy, gz + 0.012);
+        put('Head', B(Math.max(0.012, gx * 2 - 0.05), 0.004, 0.004), '#a9812f', 0, gy + 0.006, gz + 0.013);
       }
       if (look.mask) put('Head', B(hs.x * 0.66, 0.07, 0.03), '#050507', 0, ey, fz);
     }
@@ -326,26 +332,40 @@
     if (look.gown) {
       const G = look.gown, two = m => { m.material.side = THREE.DoubleSide; return m; };
       // waist taken from the hip bone: the body mesh's lowest point is the hands
-      const top = bone('Hips').getWorldPosition(V()).y + 0.1, hem = 0.1, len = top - hem, zc = (torso.max.z + torso.min.z) / 2;
-      // full-length skirt, open at the front, with trimmed edges and hem
-      const gap = Math.PI * 0.05, r0 = 0.195, r1 = 0.32, flat = 0.86;
+      const top = bone('Hips').getWorldPosition(V()).y + 0.17, hem = 0.085, len = top - hem;
+      const waist = bounds(all.filter(m => partOf(m) === 'Body'), p => Math.abs(p.x) < 0.165 && Math.abs(p.y - top) < 0.045);
+      const zc = waist.isEmpty() ? (torso.max.z + torso.min.z) / 2 : (waist.max.z + waist.min.z) / 2;
+      const rx = waist.isEmpty() ? 0.16 : (waist.max.x - waist.min.x) / 2 + 0.004, rz = waist.isEmpty() ? 0.13 : (waist.max.z - waist.min.z) / 2 + 0.006;
       // floor length, so the trousers underneath are never seen: drop them
       all.filter(m => partOf(m) === 'Legs').forEach(m => m.parent && m.parent.remove(m));
-      const skirt = new THREE.CylinderGeometry(r0, r1, len, 24, 4, true, gap, Math.PI * 2 - gap * 2);
-      skirt.scale(1, 1, flat);
-      two(put('Hips', skirt, G.color, 0, hem + len / 2, zc));
-      const band = new THREE.CylinderGeometry(r1 - 0.004, r1 + 0.008, 0.045, 24, 1, true, gap, Math.PI * 2 - gap * 2);
-      band.scale(1, 1, flat);
-      two(put('Hips', band, G.trim, 0, hem + 0.022, zc));
+      // cloth falls from the waist over the hips, then opens into soft folds toward the hem; closed all the way round
+      const flat = 0.86, gap = 0, fold = 9;
+      const at = (a, k0) => {                                 // a: angle from the front, k: 0 at the waist, 1 at the hem
+        const k = Math.max(0, k0);
+        const hip = Math.min(1, k * 4) * (2 - Math.min(1, k * 4)), flare = 0.1 * Math.pow(k, 1.5), soft = 1 + 0.075 * Math.pow(k, 0.8) * Math.cos(a * fold);
+        return V().set(Math.sin(a) * (rx + (0.222 - rx) * hip + flare) * soft, top - len * k0, zc + Math.cos(a) * (rz + (0.222 * flat - rz) * hip + flare * flat) * soft);
+      };
+      const cloth = (k0, k1, rows, out, tuck) => {
+        const cols = 54, P = [], I = [];
+        for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+          // tuck: the first row turns in toward the body, so no gap shows at the waist
+          const p = at(gap + (Math.PI * 2 - gap * 2) * i / cols, k0 + (k1 - k0) * (tuck ? Math.max(0, j - 1) / (rows - 1) : j / rows)), w = tuck && !j ? 0.7 : 1 + out;
+          P.push(p.x * w, p.y, zc + (p.z - zc) * w);
+          if (i < cols && j < rows) { const n = j * (cols + 1) + i; I.push(n, n + cols + 1, n + 1, n + 1, n + cols + 1, n + cols + 2); }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+        return g;
+      };
+      two(put('Hips', cloth(0, 1, 9, 0), G.color, 0, 0, 0));
+      two(put('Hips', cloth(0.965, 1, 1, 0.012), G.trim, 0, 0, 0));
       for (const side of [-1, 1]) {
-        const at = (r, y) => V().set(side * Math.sin(gap) * r, y, zc + Math.cos(gap) * r * flat);
-        const edge = new THREE.TubeGeometry(new THREE.LineCurve3(at(r0, top), at(r1, hem)), 4, 0.014, 6);
-        put('Hips', edge, G.trim, 0, 0, 0);
-        if (!look.twin) put('Chest', B(0.03, 0.27, 0.016), G.trim, side * 0.09, chestY - 0.06, front + 0.006, 0, -side * 0.12);
+        const line = []; for (let k = 0; k <= 8; k++) { const p = at(side * 0.075, k / 8); p.z += 0.004; line.push(p); }
+        put('Hips', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 14, 0.0075, 5), G.trim, 0, 0, 0);
+        if (!look.twin && !look.scarf) put('Chest', B(0.018, 0.25, 0.008), G.trim, side * 0.085, chestY - 0.05, front - 0.002, 0, -side * 0.14);
       }
-      const belt = new THREE.CylinderGeometry(r0 + 0.012, r0 + 0.012, 0.115, 24, 1, true);
-      belt.scale(1, 1, flat);
-      two(put('Hips', belt, G.trim, 0, top + 0.005, zc));
+      // a narrow sash in place of the wide belt
+      two(put('Hips', cloth(-0.012, 0.045, 3, 0.03, true), G.trim, 0, 0, 0));
       if (G.collar) {
         const c = new THREE.CylinderGeometry(0.11, 0.085, 0.085, 20, 1, true, Math.PI * 0.3, Math.PI * 1.4);
         two(put('Neck', c, G.color, 0, head.min.y + 0.045, -0.005));
@@ -362,21 +382,39 @@
           holder.add(m); m.updateMatrixWorld(true); bone(name + s).attach(m);
         };
         const sh = pos('UpperArm'), el = pos('LowerArm'), wr = pos('Wrist');
-        const cuff = el.clone().lerp(wr, 0.82), trim = el.clone().lerp(wr, 0.68);
-        tube('UpperArm', sh, el, 0.062, 0.07, G.color);
-        tube('LowerArm', el, cuff, 0.068, 0.094, G.color);
-        tube('LowerArm', trim, cuff, 0.092, 0.098, G.trim);
+        const cuff = el.clone().lerp(wr, 0.86), trim = el.clone().lerp(wr, 0.79);
+        // rounded shoulder and elbow join the two halves, so the sleeve reads as one piece of cloth
+        const joint = (name, p, rad) => { const m = put('Chest', new THREE.SphereGeometry(rad, 12, 8), G.color, p.x, p.y, p.z); bone(name + s).attach(m); };
+        joint('UpperArm', sh, 0.066); joint('LowerArm', el, 0.0655);
+        tube('UpperArm', sh, el, 0.066, 0.064, G.color);
+        tube('LowerArm', el, cuff, 0.064, 0.088, G.color);
+        tube('LowerArm', trim, cuff, 0.0865, 0.0895, G.trim);
       }
     }
     if (look.scarf) {
       const neck = Math.min(head.min.y + 0.035, body.max.y - 0.01);
-      const loop = new THREE.TorusGeometry(0.092, 0.034, 8, 20);
-      loop.scale(1, 0.9, 1);
-      put('Neck', loop, look.scarf, 0, neck, 0.008, Math.PI / 2 + 0.22);
-      for (const x of look.twin ? [-0.052, 0.052] : [0.062]) {
-        const h = look.twin ? 0.38 : 0.25;
-        put('Chest', B(look.twin ? 0.04 : 0.065, h, 0.022), look.scarf, x, neck - h / 2 - 0.015, front + 0.03);
-        put('Chest', B(look.twin ? 0.044 : 0.069, 0.04, 0.028), look.scarf2 || look.scarf, x, neck - h, front + 0.03);
+      const loop = new THREE.TorusGeometry(0.086, 0.026, 8, 22);
+      loop.scale(1, 0.9, 1.25);
+      put('Neck', loop, look.scarf, 0, neck + 0.004, 0.014, Math.PI / 2 + 0.06);
+      // thin cloth ends that lie on the chest and widen a little toward a slanted hem
+      const chest = all.filter(m => partOf(m) === 'Body');
+      const end = (x, w, h0, h1, lift, color) => {
+        const rows = 7, P = [], I = []; let z = 0;
+        for (let j = 0; j <= rows; j++) {
+          const k = h0 + (h1 - h0) * j / rows, y = neck + 0.002 - k, near = bounds(chest, p => Math.abs(p.x - x) < 0.05 && Math.abs(p.y - y) < 0.05);
+          const zz = near.isEmpty() ? front : near.max.z; z = j ? Math.max(zz, z - 0.012) : Math.max(zz, 0.108);
+          const half = w * (0.36 + 0.5 * k / 0.3), lean = x * 0.12 * k / 0.3;
+          for (const c of [-1, 0, 1]) P.push(x + lean + c * half, y - (j === rows ? c * Math.sign(x) * 0.012 : 0), z + lift + (c ? 0 : 0.006));
+          if (j < rows) for (const c of [0, 1]) { const n = j * 3 + c; I.push(n, n + 3, n + 1, n + 1, n + 3, n + 4); }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+        put('Chest', g, color, 0, 0, 0).material.side = THREE.DoubleSide;
+      };
+      const tip = new THREE.Color(look.scarf2 || look.scarf).multiplyScalar(look.scarf2 ? 1 : 0.78).getStyle();
+      for (const [x, h] of look.twin ? [[-0.05, 0.36], [0.05, 0.36]] : [[0.055, 0.27], [0.012, 0.19]]) {
+        end(x, look.twin ? 0.04 : 0.052, 0, h, 0.012, look.scarf);
+        end(x, look.twin ? 0.04 : 0.052, h - 0.03, h, 0.015, tip);
       }
     }
     if (look.locs) for (let i = 0; i <= 17; i++) {
@@ -439,7 +477,12 @@
     const front = bounds(all.filter(m => partOf(m) === 'Body'), p => Math.abs(p.x) < 0.09 && Math.abs(p.y - (body.min.y + (body.max.y - body.min.y) * 0.7)) < 0.14).max.z;
     if (look.bow) for (const x of [-1, 1]) put('Chest', new THREE.ConeGeometry(0.03, 0.06, 4), look.bow, x * 0.03, Math.min(chin, body.max.y) - 0.02, front + 0.012, 0, x * Math.PI / 2);
     if (look.apron) { const hy = rig.getObjectByName('Hips').getWorldPosition(V()).y; put('Hips', new THREE.BoxGeometry(0.26, 0.42, 0.012), look.apron, 0, hy - 0.13, front + 0.025); }
-    if (look.pearls) { const m = put('Chest', new THREE.TorusGeometry(0.062, 0.011, 6, 24), look.pearls, 0, body.max.y - 0.045, front - 0.035); m.rotation.x = 1.15; }
+    if (look.lapel) put('Chest', new THREE.CylinderGeometry(0.011, 0.011, 0.006, 12), look.lapel, 0.075, body.min.y + (body.max.y - body.min.y) * 0.8, front + 0.002, Math.PI / 2);
+    if (look.square) put('Chest', new THREE.BoxGeometry(0.036, 0.018, 0.006), look.square, 0.088, body.min.y + (body.max.y - body.min.y) * 0.77, front - 0.002, 0, 0.12);
+    if (look.badge) { const y0 = body.max.y - 0.03, y1 = body.min.y + (body.max.y - body.min.y) * 0.62;
+      for (const x of [-1, 1]) put('Chest', new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V().set(x * 0.07, y0, front - 0.06), V().set(x * 0.05, (y0 + y1) / 2 + 0.03, front + 0.004), V().set(0, y1, front + 0.012)]), 8, 0.0045, 4), look.badge, 0, 0, 0);
+      put('Chest', new THREE.BoxGeometry(0.052, 0.07, 0.006), '#f4f1e8', 0, y1 - 0.035, front + 0.014); put('Chest', new THREE.BoxGeometry(0.052, 0.018, 0.008), look.badge, 0, y1 - 0.01, front + 0.014); }
+    if (look.pearls) { const m = put('Chest', new THREE.TorusGeometry(0.074, 0.0085, 6, 26), look.pearls, 0, body.max.y - 0.018, 0.046); m.rotation.x = Math.PI / 2 + 0.3; }
     if (look.streak) put('Head', Sp(R * 0.5), look.streak, hc.x, head.max.y - 0.045, head.min.z + 0.01);
     if (look.headphones) { put('Head', new THREE.TorusGeometry(R * 0.98, 0.012, 6, 20, Math.PI), '#222228', hc.x, hc.y + 0.02, hc.z - 0.01); for (const x of [-1, 1]) put('Head', Sp(0.04), '#222228', hc.x + x * R * 0.96, hc.y, hc.z - 0.01); }
     if (look.hoodDown) { const m = put('Neck', Sp(0.11), look.hoodDown, 0, chin, head.min.z + 0.02); m.scale.set(1.2, 0.7, 0.8); }

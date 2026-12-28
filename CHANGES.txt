@@ -46,3 +46,9 @@ NEW CHARACTER DESIGNS IN EVERY SCENE
 - Character-select portraits use the new student designs.
 - Turn off: localStorage.setItem("cz_newlook","0") and reload.
 - Pre-rendered videos still show the earlier designs.
+
+SAVING, READ-ALOUD, CALM MODE AND CHARACTER TOUCH-UPS (Dec 28, branch claude-edits)
+- Progress is kept when a student closes the page and enters the chapter code again on the same computer. Lessons also save after each stage.
+- Read-aloud covers questions, choices, hints and feedback. Music drops while characters speak. Calm mode stops more motion and flashing.
+- Fonts load from this folder. Smaller screens no longer have overlapping boxes.
+- Softer robes, smaller glasses, flatter scarves, clearer faces, and more variety among the officials.

@@ -1,13 +1,21 @@
 # Handoff back (in progress)
 
 ## Changed
-- Headmaster Ardent now uses the female figure and Provost Vane the male figure (looks_cast.js, plus the backup figures' body type in game.js). Colors, scarves, robes and locs are unchanged. This differs from the owner's character sheet, at the owner's request.
+- Ardent and Vane: Headmaster Ardent now uses the female figure and Provost Vane the male figure (looks_cast.js, plus the backup figures' body type in game.js). At the owner's request; differs from the character sheet.
+- Item 18: music now drops while a recorded character line plays (it already did for the narrator and the computer voice). Recordings were measured and are already even, so none were changed.
+- Item 21: "Read everything aloud" now reads questions, choices, hints, sorting and ordering directions, and feedback. Feedback and hints also have a speaker button.
+- Item 22: every clip already had captions. The islands clip's are small handwriting, so the same words also show in large text under it.
+- Item 23: calm mode now stops flags, clouds, fountain, statue props, fireworks, blinking lights, the title camera, the Hydra's sway, and the shake, flash and sparks in the Ratification Gauntlet; the train scenery slows down. If the computer asks for reduced motion, a new student starts in calm mode.
+- Item 24: at 1180 px wide and under, the objective, stage, buttons and map no longer cover each other.
+- Item 25: with chapter codes on, reloading the page used to erase all progress. Each chapter now keeps its own save on the computer (localStorage clayzonia_saves_v1), with "Continue" or "I'm a different student". Lessons also save after each stage, score included. Boss rounds still restart from the beginning.
+- Fonts load from this folder instead of Google (font_*.woff2, FONT_LICENSES.txt).
+- Items 10-13 (story_look.js, looks_cast.js): one-piece robes with soft folds and a closed front (all robed characters), smaller glasses placed on the eyes, thin scarf ends, dark eyes and brows for fair-haired women (they were painted the hair color), and different trousers and accessories for the officials. Skin, hair and main colors were kept.
 
-## Tested
-- All character designs built in a headless browser with no page errors.
+## Tested (headless browser)
+- All 33 lessons and 9 boss rounds start without page errors. Save, reload, continue and mid-lesson resume. Music level under a voice. Overlaps at 1366, 1024 (large text), 800 and 640 px wide.
 
 ## Not tested
-- A real Chromebook. Full playthroughs.
+- A real Chromebook, Securly, a real computer voice, or full playthroughs.
 
 ## Lines needing re-recording
 
