@@ -1,5 +1,5 @@
 /* ============================================================================
-   Clayzonia - story outfits: Union Station and the train.
+   Clayzonia - story outfits: Union Station, the train and the Great Hall.
    The hero, the station trio and everyone in the dining car use the modern
    townspeople models.
    Turn off:  localStorage.setItem('cz_newlook','0')  then reload.
@@ -7,8 +7,9 @@
    ========================================================================== */
 (() => {
   'use strict';
-  const SCENES = /^(station|train)$/;
-  const HEIGHT = { gus: 1.86, conductor: 1.82, hesketh: 1.68, pim: 1.8, sela: 1.72, ilse: 1.68, tomas: 1.22, quill: 1.8, masked: 1.8 };
+  const SCENES = /^(station|train|greathall)$/;
+  let studentN = 0;
+  const HEIGHT = { gus: 1.86, conductor: 1.82, hesketh: 1.68, pim: 1.8, sela: 1.72, ilse: 1.68, tomas: 1.22, quill: 1.8, masked: 1.8, ardent: 1.86, vane: 1.78, student: 1.72 };
   const enabled = () => { try { return localStorage.getItem('cz_newlook') !== '0'; } catch (e) { return true; } };
   let academy = false;            // story flag for the hero's blazer (not saved)
   let hero = null, heroOpts = null;
@@ -24,16 +25,18 @@
   function whoIs(o) {
     if (o.player) return 'hero';
     if (E.sc.name === 'station') return /^(gus|dani|tobias)$/.test(o.cast) ? o.cast : null;
-    return Object.keys(HEIGHT).find(k => LOOKS[k] === o) || null;   // the train's own cast
+    if (E.sc.name === 'greathall' && o.simple && !o.cast) return 'student';
+    return Object.keys(HEIGHT).find(k => LOOKS[k] === o) || null;   // named cast
   }
   function outfitFor(o, who) {
     if (o.player) {
       const f = o.body === 'f', base = f ? 'w_Casual' : 'm_Casual_Hoodie';
       const id = { skin: o.skin, hair: o.hair };
-      if (!academy) return { base, ...id, backpack: '#7a5230',
+      const house = { scarf: o.scarf, scarf2: o.scarf2 };
+      if (!academy && E.sc.name !== 'greathall') return { base, ...id, ...house, backpack: '#7a5230',
         cloth: f ? { White: o.top, Orange: '#34496b', Grey: '#3a3a40' } : { Purple: o.top, LightBlue: '#34496b' } };
-      return { base, ...id, backpack: '#7a5230', pin: true, swap: f ? 'w_Suit' : 'm_Suit',
-        cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: '#c9a24a', White: '#f4f1e8', Black: '#17171c' },
+      return { base, ...id, ...house, backpack: '#7a5230', pin: true, swap: f ? 'w_Suit' : 'm_Suit',
+        cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf || '#c9a24a', White: '#f4f1e8', Black: '#17171c' },
         legs: '#4a4d5a', shoes: '#231a14' };
     }
     if (o.cast === 'gus') return { base: 'm_Suit', skin: o.skin, hair: '#4a4540', porter: true,
@@ -43,6 +46,17 @@
     if (o.cast === 'tobias') return { base: 'm_Casual_2', skin: o.skin, hair: o.hair, backpack: '#2f5d50',
       cloth: { LightBrown: '#6d2f3a', LightBlue: '#3b4a63', Red_Dark: '#2b2b30', White: '#e8e4da' } };
     const id = { skin: o.skin, hair: o.hair };
+    if (who === 'student') {
+      const f = o.body === 'f', heads = f ? ['w_Casual', 'w_Suit', 'w_Formal'] : ['m_Suit', 'm_Casual_2', 'm_Casual_Hoodie'];
+      const base = heads[studentN++ % heads.length];
+      return { base, swap: f ? 'w_Suit' : 'm_Suit', ...id, allHair: base === 'w_Formal', frozen: true, scarf: o.scarf, scarf2: o.scarf2,
+        cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf, White: '#f4f1e8', Black: '#17171c' },
+        legs: '#4a4d5a', shoes: '#231a14' };
+    }
+    if (who === 'ardent') return { base: 'm_Suit', ...id, locs: true, coat: '#2b2a3a', coatLength: 0.62, scarf: '#d9a92e',
+      cloth: { Suit: '#2b2a3a', Tie: '#d9a92e', White: '#e8e4da', Black: '#17151c' } };
+    if (who === 'vane') return { base: 'w_Suit', ...id, pin: '#e76f51', coat: '#2a1f2e', coatLength: 0.62, scarf: '#3d2b47',
+      cloth: { Black: '#1c1c22', White: '#cfc8d2' } };
     if (who === 'conductor') return { base: 'm_Suit', ...id, hair: '#7d7d7d', cap: ['#1d2a44', '#141c30'], buttons: true,
       cloth: { Suit: '#1d2a44', Tie: '#9e1b32', White: '#efe6d2', Black: '#121318' } };
     if (who === 'hesketh') return { base: 'w_Formal', ...id, allHair: true, brooch: true,
@@ -278,14 +292,27 @@
     }
     if (look.coat) {
       // long open-front coat below the jacket, standing in for his robe
-      const g = new THREE.CylinderGeometry(0.17, 0.23, 0.46, 18, 1, true, Math.PI * 0.16, Math.PI * 1.68);
+      const len = look.coatLength || 0.46;
+      const g = new THREE.CylinderGeometry(0.17, 0.23, len, 18, 1, true, Math.PI * 0.16, Math.PI * 1.68);
       g.scale(1, 1, 0.78);
-      const m = put('Hips', g, look.coat, 0, body.min.y - 0.19, (torso.max.z + torso.min.z) / 2);
+      const m = put('Hips', g, look.coat, 0, body.min.y + 0.04 - len / 2, (torso.max.z + torso.min.z) / 2);
       m.material.side = THREE.DoubleSide;
     }
+    if (look.scarf) {
+      const neck = Math.min(head.min.y + 0.035, body.max.y - 0.01);
+      const loop = new THREE.TorusGeometry(0.092, 0.034, 8, 20);
+      loop.scale(1, 0.9, 1);
+      put('Neck', loop, look.scarf, 0, neck, 0.008, Math.PI / 2 + 0.22);
+      put('Chest', B(0.065, 0.25, 0.022), look.scarf, 0.062, neck - 0.14, front + 0.03);
+      put('Chest', B(0.069, 0.04, 0.028), look.scarf2 || look.scarf, 0.062, neck - 0.245, front + 0.03);
+    }
+    if (look.locs) for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * (i / 10 * 1.2 - 0.1);
+      put('Head', C(0.017, 0.2), look.hair, hc.x + Math.cos(a) * hs.x * 0.47, hc.y - 0.015, hc.z - Math.sin(a) * hs.z * 0.45);
+    }
     if (look.pin) {
-      put('Chest', C(0.028, 0.012), '#d9b55a', 0.1, chestY + 0.03, front - 0.012, Math.PI / 2);
-      put('Chest', C(0.014, 0.016), '#2f6b4f', 0.1, chestY + 0.03, front - 0.01, Math.PI / 2);
+      put('Chest', C(0.028, 0.012), typeof look.pin === 'string' ? look.pin : '#d9b55a', 0.1, chestY + 0.03, front - 0.012, Math.PI / 2);
+      put('Chest', C(0.014, 0.016), typeof look.pin === 'string' ? '#f4f1e8' : '#2f6b4f', 0.1, chestY + 0.03, front - 0.01, Math.PI / 2);
     }
     if (look.backpack) {
       const soft = (w, h, d, r = 0.05) => {
@@ -314,6 +341,51 @@
         put('Chest', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.013, 5), dark, 0, 0, 0);
       }
     }
+  }
+
+  /* ---------- background students: posed once, then one plain mesh each ----------
+     No skeleton or animation at run time, so a full hall stays cheap.          */
+  let flat = null;
+  function freeze(holder) {
+    holder.updateMatrixWorld(true);
+    const P = [], N = [], C = [], v = V(), n = V(), p = V(), q = V(), s = V(), t = V(), mat = new THREE.Matrix4(), nm = new THREE.Matrix3();
+    holder.traverse(m => {
+      if (!m.isMesh) return;
+      const g = m.geometry, mats = Array.isArray(m.material) ? m.material : [m.material];
+      const pos = norm(g.attributes.position), nor = norm(g.attributes.normal);
+      const wt = m.isSkinnedMesh ? norm(g.attributes.skinWeight) : null, sk = m.skeleton;
+      const count = g.index ? g.index.count : g.attributes.position.count;
+      const groups = Array.isArray(m.material) ? g.groups : [{ start: 0, count, materialIndex: 0 }];
+      nm.getNormalMatrix(m.matrixWorld);
+      for (const gr of groups) {
+        const col = mats[gr.materialIndex].color;
+        for (let k = gr.start; k < Math.min(count, gr.start + gr.count); k++) {
+          const i = g.index ? g.index.getX(k) : k;
+          v.set(pos(i, 0), pos(i, 1), pos(i, 2)); n.set(nor(i, 0), nor(i, 1), nor(i, 2));
+          if (wt) {
+            v.applyMatrix4(m.bindMatrix); t.copy(v).add(n);
+            s.set(0, 0, 0); q.set(0, 0, 0);
+            for (let j = 0; j < 4; j++) {
+              const w = wt(i, j);
+              if (!w) continue;
+              const si = g.attributes.skinIndex, b = j === 0 ? si.getX(i) : j === 1 ? si.getY(i) : j === 2 ? si.getZ(i) : si.getW(i);
+              mat.multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]);
+              s.addScaledVector(p.copy(v).applyMatrix4(mat), w); q.addScaledVector(p.copy(t).applyMatrix4(mat), w);
+            }
+            v.copy(s).applyMatrix4(m.bindMatrixInverse); n.copy(q).applyMatrix4(m.bindMatrixInverse).sub(v).normalize();
+          }
+          v.applyMatrix4(m.matrixWorld); n.applyMatrix3(nm).normalize();
+          P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); C.push(col.r, col.g, col.b);
+        }
+      }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    geo.computeBoundingSphere();
+    flat = flat || new THREE.MeshLambertMaterial({ vertexColors: true });
+    return new THREE.Mesh(geo, flat);
   }
 
   /* ---------- swap the new rig into the existing character object ---------- */
@@ -346,7 +418,8 @@
         const low = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
         if (feet) feet.stop();
         const hipY = 0.57 / scale + low;
-        const idle = bakeSit(look.base, P, 'Idle', hipY, height, low), talk = bakeSit(look.base, P, 'Interact', hipY, height, low);
+        const body = look.swap || look.base;
+        const idle = bakeSit(body, P, 'Idle', hipY, height, low), talk = look.frozen ? null : bakeSit(body, P, 'Interact', hipY, height, low);
         if (!idle) return;                                   // keep the original seated figure
         // a child gets a slightly larger head, so the clip must not reset its size
         const fit = k => { if (!look.headScale) return k; const n = k.clone(); n.tracks = n.tracks.filter(t => t.name !== 'Head.scale'); return n; };
@@ -364,6 +437,13 @@
       c.scale.setScalar(1);
       c.add(holder);
       const { it, cx, cz } = c.userData;   // keep what the game itself stores on the figure
+      if (look.frozen) {
+        play({ acts, cur: null }, 'Idle', 0); mixer.update(Math.random() * 3);
+        c.remove(holder);                       // measure in the figure's own space, not the room's
+        c.add(freeze(holder));
+        c.userData = { seated: true, it, cx, cz, __czShadow: shadow };
+        return;
+      }
       c.userData = { czRig: { mixer, acts, cur: null, once: 0 }, it, cx, cz, __czShadow: shadow, phase: Math.random() * 6 };
       play(c.userData.czRig, 'Idle', 0);
       mixer.update(Math.random() * 2);
@@ -400,6 +480,7 @@
   window.makeChar = function (o) {
     const c = make0.apply(this, arguments);
     try {
+      if (o && o.player) studentN = 0;
       const who = enabled() && o && !o.stone && E.sc && SCENES.test(E.sc.name) ? whoIs(o) : null;
       if (who) {
         c.czChar = { gesture: null };

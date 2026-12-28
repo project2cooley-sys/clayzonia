@@ -138,3 +138,13 @@ spectacles, satchel, mask). Seated passengers use a sitting pose built from the
 standing animation. The hero keeps the academy blazer if it was put on at the
 station. Dialogue and questions are unchanged. The same cz_newlook off switch
 covers this scene.
+
+Story outfits, third upgrade: the Great Hall
+--------------------------------------------
+story_look.js only. Headmaster Ardent, Provost Vane and Professor Quill use the
+modern models with their own colours and details. The 16 seated students wear
+academy uniforms with their House scarves; each is posed once and drawn as a
+single plain mesh, so the hall costs far less to draw than before. The hero
+wears the academy blazer here, and the scarf takes the chosen House colour after
+sorting. Dialogue, sorting and questions are unchanged. The same cz_newlook off
+switch covers this scene.
