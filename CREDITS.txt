@@ -25,3 +25,10 @@ Fonts
 - Atkinson Hyperlegible, by the Braille Institute of America – SIL Open Font License 1.1
 - Cinzel, by The Cinzel Project Authors – SIL Open Font License 1.1
 - Full license text: FONT_LICENSES.txt. The font files load from this folder, not from Google.
+
+Sources quoted in The Philadelphia Room (public domain)
+- Gouverneur Morris, August 8, 1787, in James Madison's notes of the Convention
+- Treaty of Hopewell with the Cherokee, Article 12, November 28, 1785
+- James McHenry's journal, September 18, 1787
+- Prince Hall and others, petition to the Massachusetts General Court, February 27, 1788
+Comic panels: drawn in code for this game.

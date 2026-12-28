@@ -62,3 +62,23 @@
 - Level 2: "{N}, three Gulf states have passed laws…"
 - Level 3: "{N}, people are saying the Constitution could be rewritten…"
 - Level 4: "Last lesson in the woods, {N}…"
+
+## Pilot: Chapter 2, Level 2 (The Philadelphia Room) - waiting for the owner's preview
+Lives in `inquiry.js` and changes this lesson only. Off switch: localStorage cz_inquiry='0', then reload.
+- Dispatch: a private first stand on the big question. No score, passing allowed.
+- Class: the six cards are shorter; four real sources follow, with "Who decided? Whose voice is missing?"
+- Practice Trial: become the expert on one deal and teach it (group path: jigsaw for six), then the usual sort.
+- Quest: "Who proposed it?" is replaced by building a case: claim, two pieces of evidence, what weakens it.
+- Wrap-Up: return to the first stand, then choose a paragraph, comic, cause-and-effect map or paper. One rubric.
+- `print_philadelphia_room.html`: four printable pages, including a discussion card.
+- No recorded line changed, so there is nothing new to re-record.
+Tested: automatic play start to finish in four setups (solo and group; comic, map, paragraph, paper; 640 to 1366 wide), no page errors. Neighboring lessons c2l1, c2l3, c3l1 and c8l4 also finish.
+Not tested: a real student, a real Chromebook, how the read-aloud voice sounds, how long the lesson takes in class.
+Quotes checked against: Madison's notes, Aug 8, 1787 (Avalon Project); Treaty of Hopewell, Article 12; McHenry's journal (Library of Congress); Prince Hall petition, Feb 27, 1788 (Massachusetts Historical Society).
+
+## Small approved fixes
+- Gulf memo now reads "Inspect meat and poultry plants on the Gulf coast" (Agriculture).
+- Delaware now says "the fewest people of any state"; Rhode Island says "smallest in land". Neither line had its own recording.
+
+## Repository
+Moved from mrcooley-design to project2cooley-sys. The old address redirects for git.

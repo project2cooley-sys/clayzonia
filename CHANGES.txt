@@ -1,5 +1,8 @@
 Clayzonia – Civics Lessons: changes in this build (December 10, 2026, update 2)
 
+Pilot (December 28, 2026, preview only)
+- Chapter 2, Level 2 has a big question, real sources, a build-your-case step and a choice of ways to show learning. See HANDOFF_BACK.md.
+
 How to upload
 Replace everything in the GitHub Pages repository with the contents of this zip. Keep the files at the top level, next to index.html. Every file loads from this same folder, and nothing comes from an outside website.
 

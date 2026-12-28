@@ -3033,7 +3033,7 @@ const OLDHALL_KIT={"geo":{"Wall_UnevenBrick_Straight":[["wood","AACAPxJ5R0CKVL09
    Bill of Rights. Questions: [DOK, prompt, correct, [wrongs], explanation, topic]. */
 const RAT_STATES=[
  {id:'DE',name:'Delaware',date:'December 7, 1787',vote:'30–0',tier:'state',lab:[-73.6,38.4],at:[-75.5,39.05],
-  foe:{name:'The Delaware Skeptic',coat:'#6b4c8a',line:'We are the smallest state of all. Why should we trust a stronger Union?'},
+  foe:{name:'The Delaware Skeptic',coat:'#6b4c8a',line:'We have the fewest people of any state. Why should we trust a stronger Union?'},
   qs:[[1,'How many of the 13 states had to ratify before the Constitution took effect?','9',['13','7','12'],'Article VII says the Constitution takes effect once nine state conventions ratify it.','Ratification rule'],
       [1,'Under the Articles of Confederation, how many votes did each state get in Congress?','One, no matter how many people lived there',['One for every 30,000 people','Two, like today’s Senate','None; Congress voted as one body'],'Every state had one equal vote, so tiny Delaware counted the same as huge Virginia.','Articles of Confederation']]},
  {id:'PA',name:'Pennsylvania',date:'December 12, 1787',vote:'46–23',tier:'state',lab:[-77.6,40.9],
@@ -3074,7 +3074,7 @@ const RAT_STATES=[
   qs:[[2,'North Carolina refused to ratify in 1788. What did its delegates demand first?','A bill of rights and other amendments',['A king','Fewer states in the Union','More power for Congress'],'North Carolina only ratified in late 1789, after Congress had proposed the amendments that became the Bill of Rights.','Bill of Rights promise'],
       [2,'Anti-Federalists warned that a strong national government might…','take away the rights of the people and the power of the states',['be too weak to collect taxes','have no President at all','give the states too much power'],'Anti-Federalists feared a distant, powerful government would act like the king they had just fought.','Anti-Federalist arguments']]},
  {id:'RI',name:'Rhode Island',date:'May 29, 1790',vote:'34–32',tier:'state',lab:[-69.6,40.6],at:[-71.5,41.7],
-  foe:{name:'The Rhode Island Holdouts',coat:'#3a6a6a',line:'We did not even send delegates to Philadelphia. Why should the smallest state give up its independence?'},
+  foe:{name:'The Rhode Island Holdouts',coat:'#3a6a6a',line:'We did not even send delegates to Philadelphia. Why should the state smallest in land give up its independence?'},
   qs:[[2,'Rhode Island refused to send delegates to the Constitutional Convention. What did many Rhode Islanders fear?','A stronger national government would overpower a small state',['That there would be no President','That small states would get too many senators','That the Constitution protected too many rights'],'Rhode Island held out until 1790, the last of the thirteen, and ratified by just two votes.','Anti-Federalist arguments'],
       [1,'Which of these did the Articles of Confederation NOT have?','A President or national courts',['A Congress','State governments','A way to declare war'],'The Articles created only a Congress. There was no executive branch to enforce laws and no national courts to settle disputes.','Weaknesses of the Articles']]},
  {id:'VA',name:'Virginia',date:'June 25, 1788',vote:'89–79',tier:'boss',lab:[-79.2,37.55],
@@ -4446,7 +4446,7 @@ QUESTS.c2l2=()=>new Promise(resolve=>{
     if(stage===3){
       await talk('Professor Quill',['Four deals, four lines of the Preamble. September 17, 1787: 39 delegates sign. Three refuse.','George Mason of Virginia is one of them. He wrote Virginia’s Declaration of Rights, and he will not sign a Constitution without a bill of rights.'],C.quill);
       await ask('Professor Quill',{q:'Mason’s refusal points to the next big fight. What will it be about?',o:['Whether to ratify a Constitution with no bill of rights','Whether to bring back the king','Whether to move the capital to Philadelphia','Whether to abolish the states'],a:0,why:'In the next level, you will see the ratification debate between Federalists and Anti-Federalists.',hint:'What did Mason say was missing?',concept:'Bill of Rights promise'},C.quill);
-      setObj(''); dlgHide();
+      setObj(''); dlgHide(); if(window.INQ) await INQ.caseStep('c2l2'); if(!RUN) return;   // the pilot's case (inquiry.js)
       await storyCard('Meanwhile · The Oval Office · April 13, 2091, a little after 8 p.m.','The president’s question','President Reynolds asks the director of a small, quiet office called the Unit one question: <i>“What does the government know?”</i> Alistar Heiring admits his office has tracked a strange radio signal from the Gulf for days, before the islands rose. Then he asks for time: seventy-two hours, before he says more. After he leaves, Reynolds’s chief of staff, Marguerite Osei, says the president could simply order every one of Heiring’s files seized. Reynolds refuses. Fifty years ago, he reminds her, a president did exactly that, because he decided he was the only one who could be trusted with the truth. <b>“It’s how the old regime started.”</b>');
       await storyCard('Clayzonia Academy · the Philadelphia Room','Quill sets down the newspaper','“A president who could take everything, and chooses not to,” Quill says. “The delegates in Philadelphia were terrified of a president who wouldn’t make that choice. That is why they split the power three ways and made each branch answer to the others. Remember it, '+pname()+'. You’ll see why it matters.”');
       resolve(); }
@@ -4460,7 +4460,7 @@ QUESTS.c2l2=()=>new Promise(resolve=>{
     const who=D.who[0];
     interact({pos:N[who].position.clone().add(V3(0,0,-1.2)),r:2.6,name:D.name,verb:'Broker',labelY:2.8,enabled:()=>stage===2&&deal===i,act:()=>step(async()=>{
       for(const [sp,line,c] of D.talk) await say(sp,line,C[c]);
-      for(const q of D.qs) await ask('Professor Quill',q,C.quill);
+      for(const q of D.qs) if(!q.skip) await ask('Professor Quill',q,C.quill);
       deal++; O.pre=deal; save(); ohPreamble(deal); addPts(5); sfx('chime'); toast(`<b>Deal made.</b> A line of the Preamble returns to the north wall.`);
       if(deal>=OH_DEALS.length){ stage=3; await say('','All four lines of the Preamble shine on the north wall of Old Hall: <i>We the People of the United States, in Order to form a more perfect Union…</i>',C.narr); STATE.book['The Preamble']=STATE.book['The Preamble']||PREAMBLE_TEXT; save(); }
       objDeal(); })}); }
@@ -5760,7 +5760,7 @@ const EX_DEPTS=['State','Treasury','Defense','Justice','Interior','Agriculture',
 const EX_MEMOS=[
   {t:'Open an embassy in the Federation of Comico',d:0,why:'The Department of State runs embassies and diplomacy.'},
   {t:'Inspect the coast guard stations nearest the islands',d:14,why:'The Coast Guard is part of Homeland Security in peacetime.'},
-  {t:'Test the Gulf’s fish and shrimp for safety',d:5,why:'Agriculture inspects food (with help from Health and Human Services).'},
+  {t:'Inspect meat and poultry plants on the Gulf coast',d:5,why:'Agriculture inspects meat and poultry. The FDA, part of Health and Human Services, handles most seafood.'},
   {t:'Investigate whether anyone broke federal law hiding Gulf files',d:3,why:'Justice, led by the attorney general, enforces federal law. The FBI is part of it.'},
   {t:'Protect the new national wildlife refuge on the Louisiana coast',d:4,why:'Interior manages national parks, refuges and public lands.'}];
 const EX_KIOSKS=[
@@ -7735,10 +7735,10 @@ async function downloadPage(url,name){
 }
 function drawPage(L,pct,refl,date,code){
   const P=STATE.profile, H=HOUSES[P.house]||HOUSES.commons;
-  const c=document.createElement('canvas'); c.width=1000; c.height=1300; const g=c.getContext('2d');
-  g.fillStyle='#efe9dc'; g.fillRect(0,0,1000,1300);
-  for(let i=0;i<5000;i++){ g.fillStyle=`rgba(90,70,40,${Math.random()*0.05})`; g.fillRect(Math.random()*1000,Math.random()*1300,2,2); }
-  g.strokeStyle=H.c1; g.lineWidth=14; g.strokeRect(24,24,952,1252); g.strokeStyle=H.c2; g.lineWidth=3; g.strokeRect(44,44,912,1212);
+  const c=document.createElement('canvas'); c.width=1000; const X=window.INQ?INQ.extraH(L):0; c.height=1300+X; const g=c.getContext('2d');
+  g.fillStyle='#efe9dc'; g.fillRect(0,0,1000,1300+X);
+  for(let i=0;i<5000;i++){ g.fillStyle=`rgba(90,70,40,${Math.random()*0.05})`; g.fillRect(Math.random()*1000,Math.random()*(1300+X),2,2); }
+  g.strokeStyle=H.c1; g.lineWidth=14; g.strokeRect(24,24,952,1252+X); g.strokeStyle=H.c2; g.lineWidth=3; g.strokeRect(44,44,912,1212+X);
   g.fillStyle='#22262e'; g.textAlign='center';
   g.font='600 22px Cinzel, Georgia, serif'; g.fillText('CLAYZONIA ACADEMY · CIVICS',500,110);
   g.font='700 58px Cinzel, Georgia, serif'; g.fillText('Charter Page',500,180);
@@ -7761,8 +7761,8 @@ function drawPage(L,pct,refl,date,code){
   g.font='23px Georgia, serif'; const endY=wrapText(g,refl,110,800,780,32,8);
   g.fillStyle='#6a625a'; g.font='600 17px Georgia, serif'; g.fillText('CONCEPTS TO REVISIT',110,(endY+36));
   g.fillStyle='#22262e'; g.font='20px Georgia, serif'; wrapText(g,RUN.misses.size?[...RUN.misses].join(' · '):'None flagged',110,(endY+36)+30,780,26,3);
-  g.fillStyle='#6a625a'; g.font='17px Georgia, serif'; g.textAlign='left'; g.fillText(`${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`,110,1225);
-  g.textAlign='right'; g.fillText(`Completion code: ${code}`,890,1225);
+  g.fillStyle='#6a625a'; g.font='17px Georgia, serif'; g.textAlign='left'; g.fillText(`${date.toLocaleDateString()} ${date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`,110,1225+X);
+  g.textAlign='right'; g.fillText(`Completion code: ${code}`,890,1225+X); if(X) INQ.drawExtra(L,g,1190);
   return c.toDataURL('image/png');
 }
 function wrapText(g,text,x,y,maxW,lh,maxLines=99){ const words=String(text).split(/\s+/); let line='', n=0;
