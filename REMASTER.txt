@@ -128,3 +128,13 @@ speech voice now prefers a male English voice.
 
 If the film is missing, unsupported or stalls, the game plays the original
 opening. To turn the film off: localStorage.setItem('cz_film','0'), then reload.
+
+Story outfits, second upgrade: the train
+----------------------------------------
+story_look.js only. The conductor, Delegate Hesketh, Pim Larkspur, Envoy Sela
+Marsh, Ilse, Tomas, Professor Quill and the masked figure now use the modern
+townspeople models, with their own colours and details (cap, top hat, round
+spectacles, satchel, mask). Seated passengers use a sitting pose built from the
+standing animation. The hero keeps the academy blazer if it was put on at the
+station. Dialogue and questions are unchanged. The same cz_newlook off switch
+covers this scene.

@@ -1,12 +1,14 @@
 /* ============================================================================
-   Clayzonia - story outfits, first upgrade: Union Station only.
-   Hero, Porter Gus, Dani and Tobias use the modern townspeople models.
+   Clayzonia - story outfits: Union Station and the train.
+   The hero, the station trio and everyone in the dining car use the modern
+   townspeople models.
    Turn off:  localStorage.setItem('cz_newlook','0')  then reload.
    If a model file fails to load, the original figure simply stays.
    ========================================================================== */
 (() => {
   'use strict';
-  const SCENE = 'station';
+  const SCENES = /^(station|train)$/;
+  const HEIGHT = { gus: 1.86, conductor: 1.82, hesketh: 1.68, pim: 1.8, sela: 1.72, ilse: 1.68, tomas: 1.22, quill: 1.8, masked: 1.8 };
   const enabled = () => { try { return localStorage.getItem('cz_newlook') !== '0'; } catch (e) { return true; } };
   let academy = false;            // story flag for the hero's blazer (not saved)
   let hero = null, heroOpts = null;
@@ -19,7 +21,12 @@
   const skinned = root => { const a = []; root.traverse(o => { if (o.isSkinnedMesh) a.push(o); }); return a; };
 
   /* ---------- who wears what ---------- */
-  function outfitFor(o) {
+  function whoIs(o) {
+    if (o.player) return 'hero';
+    if (E.sc.name === 'station') return /^(gus|dani|tobias)$/.test(o.cast) ? o.cast : null;
+    return Object.keys(HEIGHT).find(k => LOOKS[k] === o) || null;   // the train's own cast
+  }
+  function outfitFor(o, who) {
     if (o.player) {
       const f = o.body === 'f', base = f ? 'w_Casual' : 'm_Casual_Hoodie';
       const id = { skin: o.skin, hair: o.hair };
@@ -35,6 +42,23 @@
       cloth: { White: '#2c4a7a', Orange: '#3d3f48', Grey: '#d9d4c7' } };
     if (o.cast === 'tobias') return { base: 'm_Casual_2', skin: o.skin, hair: o.hair, backpack: '#2f5d50',
       cloth: { LightBrown: '#6d2f3a', LightBlue: '#3b4a63', Red_Dark: '#2b2b30', White: '#e8e4da' } };
+    const id = { skin: o.skin, hair: o.hair };
+    if (who === 'conductor') return { base: 'm_Suit', ...id, hair: '#7d7d7d', cap: ['#1d2a44', '#141c30'], buttons: true,
+      cloth: { Suit: '#1d2a44', Tie: '#9e1b32', White: '#efe6d2', Black: '#121318' } };
+    if (who === 'hesketh') return { base: 'w_Formal', ...id, allHair: true, brooch: true,
+      cloth: { Red: '#5b2a6e', LimeGreen: '#5b2a6e', Brown: '#3a1b47', Gold: '#d9b55a' } };
+    if (who === 'pim') return { base: 'm_Suit', ...id, topHat: '#3a2a1a',
+      cloth: { Suit: '#3f6a3a', Tie: '#c98a2e', White: '#e9d9b0', Black: '#2a1f17' } };
+    if (who === 'sela') return { base: 'w_Suit', ...id, pin: true,
+      cloth: { Black: '#22325e', White: '#e8e4da' } };
+    if (who === 'ilse') return { base: 'w_Casual', ...id,
+      cloth: { White: '#666a72', Orange: '#45474f', Grey: '#3a3c43' } };
+    if (who === 'tomas') return { base: 'm_Casual_2', ...id, headScale: 1.18,
+      cloth: { LightBrown: '#6b6e74', LightBlue: '#3f434c', Red_Dark: '#2b2b30', White: '#d8d5cc' } };
+    if (who === 'quill') return { base: 'm_Suit', ...id, glasses: true, satchel: '#6b4a2e', coat: '#5a4a3a',
+      cloth: { Suit: '#5a4a3a', Tie: '#2f4a3a', White: '#e8e4da', Black: '#211a14' } };
+    if (who === 'masked') return { base: 'm_Casual_Hoodie', skin: '#3a3a3a', hair: '#0d0d10', mask: true,
+      cloth: { Purple: '#0d0d10', White: '#141418', LightBlue: '#141418' }, shoes: '#0d0d10' };
     return null;
   }
 
@@ -44,7 +68,7 @@
       const n = (m.name || '');
       let c = null;
       if (/^skin/i.test(n)) c = new THREE.Color(look.skin || '#c68a5e').multiplyScalar(/dark/i.test(n) ? 0.85 : 1);
-      else if (part === 'Head') { if (!/^(eye|red|black|white)/i.test(n)) c = look.hair || '#2a1c14'; }
+      else if (part === 'Head') { if (look.allHair || !/^(eye|red|black|white)/i.test(n)) c = look.hair || '#2a1c14'; }
       else if (part === 'Legs' && look.legs) c = look.legs;
       else if (part === 'Feet' && look.shoes) c = look.shoes;
       else c = look.cloth[n];
@@ -154,6 +178,49 @@
     } catch (e) { console.warn('jog transfer failed, using walk', e); return RUNS[key] = null; }
   }
 
+  /* ---------- seated poses for the dining car ----------
+     The model files have no sitting clip, so one is built from a standing clip:
+     hips lowered to the bench, thighs forward, shins down, feet flat.          */
+  const SITS = {};
+  function bakeSit(key, P, name, hipY, height, floor) {
+    const id = key + name + height;
+    if (id in SITS) return SITS[id];
+    try {
+      const clip = P.clips[name], rig = THREE.SkeletonUtils.clone(P.models[key]);
+      const b = {}; rig.traverse(o => { if (o.name && !o.isMesh) b[o.name] = o; });
+      rig.updateMatrixWorld(true);
+      const wq = o => o.getWorldQuaternion(Q()), wp = o => o.getWorldPosition(V());
+      const legs = ['L', 'R'].map(s => ({ u: b['UpperLeg' + s], k: b['LowerLeg' + s], f: b['Foot' + s],
+        off: b['LowerLeg' + s].worldToLocal(wp(b['Foot' + s])), x: s === 'L' ? 1 : -1 }));
+      const body = b.Body, moved = [body, ...legs.flatMap(l => [l.u, l.k, l.f])];
+      const aim = (bone, from, to, want) => {
+        const q = Q().setFromUnitVectors(to.sub(from).normalize(), want.normalize()).multiply(wq(bone));
+        bone.quaternion.copy(wq(bone.parent).invert().multiply(q)); bone.updateMatrixWorld(true);
+      };
+      const mixer = new THREE.AnimationMixer(rig); mixer.clipAction(clip).play();
+      const N = 24, times = [], pos = moved.map(() => []), rot = moved.map(() => []);
+      for (let i = 0; i <= N; i++) {
+        times.push(clip.duration * i / N);
+        mixer.setTime(i === N ? 0 : clip.duration * i / N); rig.updateMatrixWorld(true);
+        const keep = moved.map(o => [o.position.clone(), o.quaternion.clone()]);
+        const hip = wp(legs[0].u).y, p = wp(body); p.y += hipY - hip;
+        body.position.copy(body.parent.worldToLocal(p)); body.updateMatrixWorld(true);
+        for (const l of legs) {
+          aim(l.u, wp(l.u), wp(l.k), V().set(l.x * 0.06, 0.02, 1));
+          aim(l.k, wp(l.k), l.k.localToWorld(l.off.clone()), V().set(0, -1, 0.05));
+          l.f.position.copy(l.f.parent.worldToLocal(l.k.localToWorld(l.off.clone()))); l.f.updateMatrixWorld(true);
+        }
+        moved.forEach((o, j) => { pos[j].push(...o.position.toArray()); rot[j].push(...o.quaternion.toArray()); });
+        moved.forEach((o, j) => { o.position.copy(keep[j][0]); o.quaternion.copy(keep[j][1]); });
+      }
+      const names = moved.map(o => o.name);
+      const tracks = clip.tracks.filter(t => !names.includes(t.name.split('.')[0]));
+      moved.forEach((o, j) => tracks.push(new THREE.VectorKeyframeTrack(o.name + '.position', times, pos[j]),
+        new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', times, rot[j])));
+      return SITS[id] = new THREE.AnimationClip('Sit' + name, clip.duration, tracks);
+    } catch (e) { console.warn('seated pose failed', e); return SITS[id] = null; }
+  }
+
   /* ---------- clothing details pinned to bones ---------- */
   function addDetails(holder, rig, look) {
     const bone = n => rig.getObjectByName(n);
@@ -172,17 +239,49 @@
       return m;
     };
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r, h, r2 = r) => new THREE.CylinderGeometry(r, r2, h, 14);
-    if (look.porter) {
+    if (look.porter || look.cap) {
+      const [main, peak] = look.cap || ['#5a3a20', '#1b1512'];
       // wide and deep enough to cover the model's swept-up hair
       const skull = bounds(all.filter(m => partOf(m) === 'Head'), p => p.y > head.max.y - 0.11), sc = skull.getCenter(V());
       const top = head.max.y, r = (skull.max.x - skull.min.x) * 0.53, deep = (skull.max.z - skull.min.z) * 0.53 / r;
       const oval = m => { m.updateMatrixWorld(true); return m; };
       const ring = (rt, rb, h, color, y) => { const g = C(rt, h, rb); g.scale(1, 1, deep); return oval(put('Head', g, color, sc.x, y, sc.z)); };
-      ring(r * 1.03, r, 0.1, '#5a3a20', top - 0.02);
+      ring(r * 1.03, r, 0.1, main, top - 0.02);
       ring(r * 1.02, r * 1.02, 0.028, '#c9a24a', top - 0.068);
-      put('Head', B(r * 1.6, 0.018, 0.1), '#1b1512', sc.x, top - 0.088, sc.z + r * deep + 0.025, 0.2);
+      put('Head', B(r * 1.6, 0.018, 0.1), peak, sc.x, top - 0.088, sc.z + r * deep + 0.025, 0.2);
       for (const k of [0, 1, 2]) put('Torso', C(0.016, 0.012), '#d9b55a', 0.035, chestY - 0.06 - k * 0.085, front - 0.012, Math.PI / 2);
       put('Chest', B(0.07, 0.045, 0.012), '#d9b55a', 0.1, chestY + 0.06, front - 0.02);
+    }
+    if (look.buttons) for (const k of [0, 1, 2]) put('Torso', C(0.016, 0.012), '#d9b55a', 0.035, chestY - 0.06 - k * 0.085, front - 0.012, Math.PI / 2);
+    const hs = head.getSize(V());
+    if (look.topHat) {
+      put('Head', C(hs.x * 0.62, 0.02), look.topHat, hc.x, head.max.y - 0.045, hc.z);
+      put('Head', C(hs.x * 0.4, 0.2), look.topHat, hc.x, head.max.y + 0.06, hc.z);
+      put('Head', C(hs.x * 0.41, 0.035), '#c9a24a', hc.x, head.max.y - 0.018, hc.z);
+    }
+    if (look.brooch) put('Chest', C(0.028, 0.012), '#d9b55a', 0.06, chestY + 0.06, front - 0.014, Math.PI / 2);
+    if (look.glasses || look.mask) {
+      // eye height and face depth, measured from the head itself
+      const eyes = all.filter(m => partOf(m) === 'Head'), ey = head.min.y + hs.y * 0.42;
+      const face = bounds(eyes, p => Math.abs(p.x) < 0.07 && Math.abs(p.y - ey) < 0.035);
+      const fz = face.isEmpty() ? head.max.z : face.max.z;
+      if (look.glasses) {
+        for (const x of [-0.047, 0.047]) put('Head', new THREE.TorusGeometry(0.032, 0.006, 6, 18), '#c9a24a', x, ey, fz + 0.012);
+        put('Head', B(0.03, 0.006, 0.006), '#c9a24a', 0, ey + 0.008, fz + 0.012);
+      }
+      if (look.mask) put('Head', B(hs.x * 0.66, 0.07, 0.03), '#050507', 0, ey, fz);
+    }
+    if (look.satchel) {
+      const hip = body.min.y + 0.02, side = body.getCenter(V()).x + 0.21;
+      put('Hips', B(0.09, 0.2, 0.24), look.satchel, side, hip, 0.02);
+      put('Hips', B(0.095, 0.07, 0.245), '#4a3220', side, hip + 0.07, 0.02);
+    }
+    if (look.coat) {
+      // long open-front coat below the jacket, standing in for his robe
+      const g = new THREE.CylinderGeometry(0.17, 0.23, 0.46, 18, 1, true, Math.PI * 0.16, Math.PI * 1.68);
+      g.scale(1, 1, 0.78);
+      const m = put('Hips', g, look.coat, 0, body.min.y - 0.19, (torso.max.z + torso.min.z) / 2);
+      m.material.side = THREE.DoubleSide;
     }
     if (look.pin) {
       put('Chest', C(0.028, 0.012), '#d9b55a', 0.1, chestY + 0.03, front - 0.012, Math.PI / 2);
@@ -218,8 +317,8 @@
   }
 
   /* ---------- swap the new rig into the existing character object ---------- */
-  function dress(c, o) {
-    const look = outfitFor(o);
+  function dress(c, o, who) {
+    const look = outfitFor(o, who);
     if (!look) return;
     peopleLoad().then(P => {
       if (!P || !P.models[look.base] || (look.swap && !P.models[look.swap])) return;
@@ -229,19 +328,36 @@
       holder.add(rig);
       skinned(rig).forEach(m => { m.frustumCulled = false; paint(m, look); });
       holder.updateMatrixWorld(true);
-      const bb = bounds(skinned(rig)), height = (o.cast === 'gus' ? 1.86 : 1.76);
+      const bb = bounds(skinned(rig)), height = HEIGHT[who] || 1.76, seated = !!c.userData.seated;
       const scale = height / Math.max(0.1, bb.max.y - bb.min.y);
       addDetails(holder, rig, look);
 
       const mixer = new THREE.AnimationMixer(rig), acts = {};
-      for (const n of ['Idle', 'Walk', 'Wave', 'Interact']) if (P.clips[n]) acts[n] = mixer.clipAction(P.clips[n]);
+      if (!seated) for (const n of ['Idle', 'Walk', 'Wave', 'Interact']) if (P.clips[n]) acts[n] = mixer.clipAction(P.clips[n]);
+      if (seated) { holder.updateMatrixWorld(true); }
       // stand the soles on the floor, measured in the pose the player actually sees
       if (acts.Idle) { acts.Idle.play(); mixer.update(0); holder.updateMatrixWorld(true); }
       const floor = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
       if (acts.Idle) acts.Idle.stop();
+      if (seated) {
+        // hip joint just above the bench cushion (0.46 high), whatever the figure's size
+        const feet = P.clips.Idle && mixer.clipAction(P.clips.Idle).play();
+        mixer.update(0); holder.updateMatrixWorld(true);
+        const low = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
+        if (feet) feet.stop();
+        const hipY = 0.57 / scale + low;
+        const idle = bakeSit(look.base, P, 'Idle', hipY, height, low), talk = bakeSit(look.base, P, 'Interact', hipY, height, low);
+        if (!idle) return;                                   // keep the original seated figure
+        // a child gets a slightly larger head, so the clip must not reset its size
+        const fit = k => { if (!look.headScale) return k; const n = k.clone(); n.tracks = n.tracks.filter(t => t.name !== 'Head.scale'); return n; };
+        if (look.headScale) rig.getObjectByName('Head').scale.multiplyScalar(look.headScale);
+        acts.Idle = mixer.clipAction(fit(idle));
+        if (talk) acts.Interact = acts.Wave = mixer.clipAction(fit(talk));
+        holder.position.y = -low * scale;
+        c.position.y = 0;
+      } else holder.position.y = -floor * scale;
       holder.scale.setScalar(scale);
-      holder.position.y = -floor * scale;
-      if (o.player) { const run = bakeRun(look.base, P); if (run) acts.Run = mixer.clipAction(run); }
+      if (o.player || who === 'masked') { const run = bakeRun(look.base, P); if (run) acts.Run = mixer.clipAction(run); }
 
       const shadow = c.userData.__czShadow;
       c.children.slice().forEach(k => { if (k !== shadow) c.remove(k); });
@@ -284,10 +400,11 @@
   window.makeChar = function (o) {
     const c = make0.apply(this, arguments);
     try {
-      if (enabled() && o && !o.stone && E.sc && E.sc.name === SCENE && (o.player || /^(gus|dani|tobias)$/.test(o.cast))) {
+      const who = enabled() && o && !o.stone && E.sc && SCENES.test(E.sc.name) ? whoIs(o) : null;
+      if (who) {
         c.czChar = { gesture: null };
         if (o.player) { hero = c; heroOpts = o; }
-        dress(c, o);
+        dress(c, o, who);
       }
     } catch (e) { console.warn(e); }
     return c;
@@ -306,7 +423,7 @@
     if (flag === 'arrive') academy = false;
     if (flag === 'academy' && !academy) {
       academy = true;
-      if (hero && heroOpts && hero.parent) dress(hero, heroOpts);
+      if (hero && heroOpts && hero.parent) dress(hero, heroOpts, 'hero');
     }
   };
 })();
