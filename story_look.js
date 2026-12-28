@@ -53,9 +53,9 @@
         cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf, White: '#f4f1e8', Black: '#17171c' },
         legs: '#4a4d5a', shoes: '#231a14' };
     }
-    if (who === 'ardent') return { base: 'm_Suit', ...id, locs: true, coat: '#2b2a3a', coatLength: 0.62, scarf: '#d9a92e',
+    if (who === 'ardent') return { base: 'm_Suit', ...id, locs: true, gown: { color: '#3a3858', trim: '#d9a92e', sleeves: true }, scarf: '#d9a92e', twin: true,
       cloth: { Suit: '#2b2a3a', Tie: '#d9a92e', White: '#e8e4da', Black: '#17151c' } };
-    if (who === 'vane') return { base: 'w_Suit', ...id, pin: '#e76f51', coat: '#2a1f2e', coatLength: 0.62, scarf: '#3d2b47',
+    if (who === 'vane') return { base: 'w_Suit', ...id, pin: '#e76f51', gown: { color: '#2f2136', trim: '#6e4a7e', collar: true }, scarf: '#5a3f68',
       cloth: { Black: '#1c1c22', White: '#cfc8d2' } };
     if (who === 'conductor') return { base: 'm_Suit', ...id, hair: '#7d7d7d', cap: ['#1d2a44', '#141c30'], buttons: true,
       cloth: { Suit: '#1d2a44', Tie: '#9e1b32', White: '#efe6d2', Black: '#121318' } };
@@ -69,7 +69,7 @@
       cloth: { White: '#666a72', Orange: '#45474f', Grey: '#3a3c43' } };
     if (who === 'tomas') return { base: 'm_Casual_2', ...id, headScale: 1.18,
       cloth: { LightBrown: '#6b6e74', LightBlue: '#3f434c', Red_Dark: '#2b2b30', White: '#d8d5cc' } };
-    if (who === 'quill') return { base: 'm_Suit', ...id, glasses: true, satchel: '#6b4a2e', coat: '#5a4a3a',
+    if (who === 'quill') return { base: 'm_Suit', ...id, glasses: true, satchel: '#6b4a2e', gown: { color: '#6a533d', trim: '#3f2f21', sleeves: true },
       cloth: { Suit: '#5a4a3a', Tie: '#2f4a3a', White: '#e8e4da', Black: '#211a14' } };
     if (who === 'masked') return { base: 'm_Casual_Hoodie', skin: '#3a3a3a', hair: '#0d0d10', mask: true,
       cloth: { Purple: '#0d0d10', White: '#141418', LightBlue: '#141418' }, shoes: '#0d0d10' };
@@ -290,29 +290,73 @@
       put('Hips', B(0.09, 0.2, 0.24), look.satchel, side, hip, 0.02);
       put('Hips', B(0.095, 0.07, 0.245), '#4a3220', side, hip + 0.07, 0.02);
     }
-    if (look.coat) {
-      // long open-front coat below the jacket, standing in for his robe
-      const len = look.coatLength || 0.46;
-      const g = new THREE.CylinderGeometry(0.17, 0.23, len, 18, 1, true, Math.PI * 0.16, Math.PI * 1.68);
-      g.scale(1, 1, 0.78);
-      const m = put('Hips', g, look.coat, 0, body.min.y + 0.04 - len / 2, (torso.max.z + torso.min.z) / 2);
-      m.material.side = THREE.DoubleSide;
+    if (look.gown) {
+      const G = look.gown, two = m => { m.material.side = THREE.DoubleSide; return m; };
+      // waist taken from the hip bone: the body mesh's lowest point is the hands
+      const top = bone('Hips').getWorldPosition(V()).y + 0.1, hem = 0.1, len = top - hem, zc = (torso.max.z + torso.min.z) / 2;
+      // full-length skirt, open at the front, with trimmed edges and hem
+      const gap = Math.PI * 0.05, r0 = 0.195, r1 = 0.32, flat = 0.86;
+      // floor length, so the trousers underneath are never seen: drop them
+      all.filter(m => partOf(m) === 'Legs').forEach(m => m.parent && m.parent.remove(m));
+      const skirt = new THREE.CylinderGeometry(r0, r1, len, 24, 4, true, gap, Math.PI * 2 - gap * 2);
+      skirt.scale(1, 1, flat);
+      two(put('Hips', skirt, G.color, 0, hem + len / 2, zc));
+      const band = new THREE.CylinderGeometry(r1 - 0.004, r1 + 0.008, 0.045, 24, 1, true, gap, Math.PI * 2 - gap * 2);
+      band.scale(1, 1, flat);
+      two(put('Hips', band, G.trim, 0, hem + 0.022, zc));
+      for (const side of [-1, 1]) {
+        const at = (r, y) => V().set(side * Math.sin(gap) * r, y, zc + Math.cos(gap) * r * flat);
+        const edge = new THREE.TubeGeometry(new THREE.LineCurve3(at(r0, top), at(r1, hem)), 4, 0.014, 6);
+        put('Hips', edge, G.trim, 0, 0, 0);
+        if (!look.twin) put('Chest', B(0.03, 0.27, 0.016), G.trim, side * 0.09, chestY - 0.06, front + 0.006, 0, -side * 0.12);
+      }
+      const belt = new THREE.CylinderGeometry(r0 + 0.012, r0 + 0.012, 0.115, 24, 1, true);
+      belt.scale(1, 1, flat);
+      two(put('Hips', belt, G.trim, 0, top + 0.005, zc));
+      if (G.collar) {
+        const c = new THREE.CylinderGeometry(0.11, 0.085, 0.085, 20, 1, true, Math.PI * 0.3, Math.PI * 1.4);
+        two(put('Neck', c, G.color, 0, head.min.y + 0.045, -0.005));
+      }
+      // wide sleeves, fitted along each arm bone
+      if (G.sleeves) for (const s of ['L', 'R']) {
+        const pos = n => bone(n + s).getWorldPosition(V());
+        const tube = (name, from, to, a, b, color) => {
+          const d = to.clone().sub(from), g = new THREE.CylinderGeometry(a, b, d.length() * 1.06, 14, 1, true);
+          const m = new THREE.Mesh(g, lambert(color));
+          m.material.side = THREE.DoubleSide;
+          m.position.copy(from).addScaledVector(d, 0.5);
+          m.quaternion.setFromUnitVectors(V().set(0, -1, 0), d.normalize());
+          holder.add(m); m.updateMatrixWorld(true); bone(name + s).attach(m);
+        };
+        const sh = pos('UpperArm'), el = pos('LowerArm'), wr = pos('Wrist');
+        const cuff = el.clone().lerp(wr, 0.82), trim = el.clone().lerp(wr, 0.68);
+        tube('UpperArm', sh, el, 0.062, 0.07, G.color);
+        tube('LowerArm', el, cuff, 0.068, 0.094, G.color);
+        tube('LowerArm', trim, cuff, 0.092, 0.098, G.trim);
+      }
     }
     if (look.scarf) {
       const neck = Math.min(head.min.y + 0.035, body.max.y - 0.01);
       const loop = new THREE.TorusGeometry(0.092, 0.034, 8, 20);
       loop.scale(1, 0.9, 1);
       put('Neck', loop, look.scarf, 0, neck, 0.008, Math.PI / 2 + 0.22);
-      put('Chest', B(0.065, 0.25, 0.022), look.scarf, 0.062, neck - 0.14, front + 0.03);
-      put('Chest', B(0.069, 0.04, 0.028), look.scarf2 || look.scarf, 0.062, neck - 0.245, front + 0.03);
+      for (const x of look.twin ? [-0.052, 0.052] : [0.062]) {
+        const h = look.twin ? 0.38 : 0.25;
+        put('Chest', B(look.twin ? 0.04 : 0.065, h, 0.022), look.scarf, x, neck - h / 2 - 0.015, front + 0.03);
+        put('Chest', B(look.twin ? 0.044 : 0.069, 0.04, 0.028), look.scarf2 || look.scarf, x, neck - h, front + 0.03);
+      }
     }
-    if (look.locs) for (let i = 0; i <= 10; i++) {
-      const a = Math.PI * (i / 10 * 1.2 - 0.1);
-      put('Head', C(0.017, 0.2), look.hair, hc.x + Math.cos(a) * hs.x * 0.47, hc.y - 0.015, hc.z - Math.sin(a) * hs.z * 0.45);
-    }
-    if (look.pin) {
-      put('Chest', C(0.028, 0.012), typeof look.pin === 'string' ? look.pin : '#d9b55a', 0.1, chestY + 0.03, front - 0.012, Math.PI / 2);
-      put('Chest', C(0.014, 0.016), typeof look.pin === 'string' ? '#f4f1e8' : '#2f6b4f', 0.1, chestY + 0.03, front - 0.01, Math.PI / 2);
+    if (look.locs) for (let i = 0; i <= 17; i++) {
+      // long thin locs around the sides and back, leaving the face clear
+      const a = Math.PI * (i / 17 * 1.1 - 0.05), len = 0.23 + ((i * 7) % 5) * 0.014, grey = ['#8f8f99', '#b4b4bd', '#a2a2ac'][i % 3];
+      const out = V().set(Math.cos(a), 0, -Math.sin(a));
+      const from = V().set(hc.x + out.x * hs.x * 0.46, hc.y + 0.08, hc.z + out.z * hs.z * 0.44);
+      const to = from.clone().addScaledVector(out, 0.035); to.y -= len;
+      const d = to.clone().sub(from), m = put('Head', new THREE.CylinderGeometry(0.012, 0.009, d.length(), 6), grey,
+        (from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+      const q = new THREE.Quaternion().setFromUnitVectors(V().set(0, -1, 0), d.normalize()), head0 = m.parent.getWorldQuaternion(new THREE.Quaternion());
+      m.quaternion.copy(head0.invert().multiply(q));
+      put('Head', new THREE.SphereGeometry(0.0115, 6, 4), '#d9a92e', to.x, to.y + 0.02, to.z).scale.y = i % 4 ? 0.7 : 1.3;
     }
     if (look.backpack) {
       const soft = (w, h, d, r = 0.05) => {

@@ -148,3 +148,12 @@ single plain mesh, so the hall costs far less to draw than before. The hero
 wears the academy blazer here, and the scarf takes the chosen House colour after
 sorting. Dialogue, sorting and questions are unchanged. The same cz_newlook off
 switch covers this scene.
+
+OPEN-WORLD ADD-ON (world.js)
+- Narrator-only voices: character dialogue is text only; narrator lines and background sound stay.
+- Minimap with click waypoints and gold trail, quest log (L), bag with tools, items and civic skills (I).
+- District light and ambient sound, walking townspeople with text-only overheard remarks.
+- Visible progress (banners, flowers, Old Hall repairs, milestone stones).
+- Town square with Town Hall, Library, Polling Place and Diner; six more walk-in interiors after their lessons; readable civics plaques.
+- To switch the open-world layer off (voices stay narrator-only): localStorage.cz_world = '0'
+- Great Hall teachers have full-length gowns (story_look.js).
