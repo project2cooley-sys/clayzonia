@@ -1,0 +1,52 @@
+# Handoff back (in progress)
+
+## Changed
+- Headmaster Ardent now uses the female figure and Provost Vane the male figure (looks_cast.js, plus the backup figures' body type in game.js). Colors, scarves, robes and locs are unchanged. This differs from the owner's character sheet, at the owner's request.
+
+## Tested
+- All character designs built in a headless browser with no page errors.
+
+## Not tested
+- A real Chromebook. Full playthroughs.
+
+## Lines needing re-recording
+
+### Headmaster Ardent (29)
+- `66o045` Welcome to Clayzonia Academy, {N}. The Preamble page was torn from a passenger’s copy tonight, and pages have been cut from our founding copy of the Constitution in the archive below us.
+- `k53n12` Someone is erasing the rules that limit power. One principle at a time.
+- `a36z2e` So we will teach you the principles, one at a time, and you will help us put them back. Rest now. Class begins at dawn.
+- `yrufym` The Charter Stone is our oldest monument. Every first-year answers five House placement questions here.
+- `1kbpnyu` Answer honestly. There are no wrong answers tonight, only true ones.
+- `1aczkpo` Which House will you join?
+- `47ykip` Before you sit, one more task.
+- `1kck4lx` The face of the Charter Stone is carved with the six goals of the Preamble. Tonight, on the train, you saw six troubles. Match each trouble to the goal that answers it.
+- `3bqh9b` {N}, the camps are shouting at each other. The blackout has every level of government reaching for the same problems at once.
+- `1pi7mt7` Eight disputes. For each one, decide which government should handle it, then carry it to that camp. And then, the hard part: getting all three to accept the answer.
+- `xhpsn` Three camps, one answer, {N}. Supreme within its powers. Sovereign within theirs.
+- `1l5qj8k` You know what kept the lights on in the story the Clarion keeps printing? Not one government. All of them, at once, each doing the part it was built for. A strongman would have you think that’s weakness. It’s the strongest thing we have.
+- `1quyna9` Here is a question to take with you, since you know I can’t help myself: what happens to a free people that stops believing it can govern itself?
+- `do1ydj` Three camps in these woods: the United States to the north, the State of Georgia to the west, Clayton County to the south. Each holds some power. Ask each one what it can do, and decide what kind of power it is.
+- `ic2nku` Five kinds of power: enumerated, implied, concurrent, reserved, denied. The Founders tried the Articles of Confederation first, with almost all the power in the states, and it nearly failed. Federalism was their second try.
+- `1ck4a8o` Start at the stone. Then hear each camp’s side.
+- `xtbdb2` The national government is supreme within its powers. The states are sovereign within theirs. Where exactly the line falls, Americans have argued for more than two hundred years.
+- `d91lo0` The counter on that board tracks an imaginary amendment. Take it through every step of Article V.
+- `1fn2vmu` Two-thirds to propose, three-fourths to ratify. Eleven thousand proposals, twenty-seven amendments. The Founders made the Constitution hard to change, so that a frightened majority couldn’t rewrite it overnight.
+- `v34473` Visit the county camp, City Hall, the state camp and the referendum box. Bring good questions.
+- `1ewz4ks` The government you meet most often isn’t in Washington. It’s the county clerk, the city water department, the school board, and the sheriff. And it answers to you, at the ballot box, in referendums and recalls.
+- `eyv2gm` Welcome to House Assembly. Your scarf suits you. Assembly students think every problem can be solved with a good committee.
+- `1193r3n` Your answers point to House Assembly. You may accept it, or choose for yourself. Consent of the governed starts tonight.
+- `24wz0h` Welcome to House Mandate. Your scarf suits you. Mandate students are sure they run the place.
+- `14y8u1z` Your answers point to House Mandate. You may accept it, or choose for yourself. Consent of the governed starts tonight.
+- `13ugcvh` Welcome to House Verdict. Your scarf suits you. Verdict students answer every argument with “cite your source.”
+- `dwt32` Your answers point to House Verdict. You may accept it, or choose for yourself. Consent of the governed starts tonight.
+- `859tzi` Welcome to House Commons. Your scarf suits you. Commons students are always handing out flyers.
+- `cohtm9` Your answers point to House Commons. You may accept it, or choose for yourself. Consent of the governed starts tonight.
+
+### Provost Vane (1)
+- `1hepi43` Welcome, {N}. I am Provost Vane. If you ever find the rules here… slow, come and see me. I get things done.
+
+### Headmaster Ardent: Chapter 9 opening lines with no recording today (4)
+- Level 1: "Hello, {N}. You may know me as the headmaster…"
+- Level 2: "{N}, three Gulf states have passed laws…"
+- Level 3: "{N}, people are saying the Constitution could be rewritten…"
+- Level 4: "Last lesson in the woods, {N}…"

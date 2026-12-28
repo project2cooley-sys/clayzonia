@@ -36,8 +36,7 @@ high school American Government students on school Chromebooks.
 - Not tested on a real Chromebook.
 
 ## Open items
-- Owner to decide: "Headmaster Josephine Ardent" looks and sounds male, and "Provost Aurelian Vane"
-  female (inherited from the original 3D figures). Swapping needs design and voice changes.
+- Ardent (female) and Vane (male) designs were swapped at the owner's request. Their recordings still need new voices: see HANDOFF_BACK.md.
 - Videos still use the old character designs.
 - Owner's own list of further edits: (add here)
 

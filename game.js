@@ -2649,8 +2649,8 @@ const LOOKS={
   ilse:{outfit:'peasant',body:'f',variant:1,top:'#5c5f66',robe:'#55585e',skin:'#e0b38f',hair:'#5a3a1e',hairStyle:'long'},
   tomas:{outfit:'peasant',body:'m',variant:2,top:'#6b6e74',skin:'#e0b38f',hair:'#5a3a1e',scale:0.68},
   quill:{cast:'quill',outfit:'ranger',body:'m',variant:2,top:'#6e5a44',robe:'#5a4a3a',skin:'#e8c4a0',hair:'#d0ccc4',satchel:true},
-  ardent:{cast:'ardent',outfit:'ranger',body:'m',variant:2,top:'#2b2a3a',robe:'#2b2a3a',skin:'#6b4430',hair:'#d8d8dc',hairStyle:'locs',scarf:'#d9a92e'},
-  vane:{cast:'vane',outfit:'ranger',body:'f',variant:1,top:'#1c1c22',robe:'#2a1f2e',skin:'#efd2b4',hair:'#1a1a1a',hairStyle:'short',scarf:'#3d2b47'},
+  ardent:{cast:'ardent',outfit:'ranger',body:'f',variant:2,top:'#2b2a3a',robe:'#2b2a3a',skin:'#6b4430',hair:'#d8d8dc',hairStyle:'locs',scarf:'#d9a92e'},
+  vane:{cast:'vane',outfit:'ranger',body:'m',variant:1,top:'#1c1c22',robe:'#2a1f2e',skin:'#efd2b4',hair:'#1a1a1a',hairStyle:'short',scarf:'#3d2b47'},
   masked:{outfit:'ranger',body:'m',variant:1,hood:true,tint:'#1a1a1e',top:'#0d0d10',robe:'#0d0d10',hair:'#0d0d10',mask:true,skin:'#3a3a3a'},
   crown:{cast:'rowan',hat:'crown',outfit:'peasant',body:'m',variant:2,tint:'#9e1b32',top:'#7d1426',robe:'#9e1b32',skin:'#e9cfb2',hair:'#e8e4da',hat:'crown',coat:'#f2efe8'}
 };

@@ -1,9 +1,9 @@
 /* Clayzonia - character designs, one entry per person (matches the approved character sheet).
    Used by story_look.js. */
 window.CZ_SPECS = {
-  "Headmaster Ardent": {"base":"m_Suit","skin":"#6b4430","hair":"#d8d8dc","cloth":{"Suit":"#2b2a3a","Tie":"#d9a92e","White":"#eeeae2","Black":"#17151c"},"locs":true,"gown":{"color":"#3a3858","trim":"#d9a92e","sleeves":true},"scarf":"#d9a92e","twin":true,"h":1.86,"n":"Headmaster Ardent"},
+  "Headmaster Ardent": {"base":"w_Suit","skin":"#6b4430","hair":"#d8d8dc","cloth":{"Black":"#2b2a3a","White":"#eeeae2"},"locs":true,"gown":{"color":"#3a3858","trim":"#d9a92e","sleeves":true},"scarf":"#d9a92e","twin":true,"h":1.82,"n":"Headmaster Ardent"},
   "Professor Quill": {"base":"m_Suit","skin":"#e8c4a0","hair":"#d0ccc4","cloth":{"Suit":"#5a4a3a","Tie":"#2f4a3a","White":"#eeeae2","Black":"#17151c"},"glasses":true,"satchel":"#6b4a2e","gown":{"color":"#6a533d","trim":"#3f2f21","sleeves":true},"h":1.8,"n":"Professor Quill"},
-  "Provost Vane": {"base":"w_Suit","skin":"#efd2b4","hair":"#1a1a1a","cloth":{"Black":"#1c1c22","White":"#cfc8d2"},"gown":{"color":"#2f2136","trim":"#6e4a7e","collar":true},"scarf":"#5a3f68","h":1.78,"n":"Provost Vane"},
+  "Provost Vane": {"base":"m_Suit","skin":"#efd2b4","hair":"#1a1a1a","cloth":{"Suit":"#1c1c22","Tie":"#5a3f68","White":"#cfc8d2","Black":"#17151c"},"gown":{"color":"#2f2136","trim":"#6e4a7e","collar":true},"scarf":"#5a3f68","h":1.84,"n":"Provost Vane"},
   "Mr. Pell": {"base":"m_Suit","skin":"#c99a74","hair":"#b8b4ac","cloth":{"Suit":"#6b6a4a","Tie":"#6b6a4a","White":"#efe8da","Black":"#17151c"},"glasses":true,"bow":"#7d1426","balding":true,"h":1.71,"n":"Mr. Pell"},
   "Professor Eze": {"base":"w_Suit","skin":"#5a3825","hair":"#1a1210","cloth":{"Black":"#1f3f8f","White":"#f5e9c8"},"wrap":"#d9a92e","scarf":"#d9a92e","h":1.74,"n":"Professor Eze"},
   "Professor Montoya": {"base":"m_Suit","skin":"#b98058","hair":"#3a3530","cloth":{"Suit":"#9e1b32","Tie":"#c9ccd2","White":"#e9e9ec","Black":"#17151c"},"beard":"#4a4540","h":1.82,"n":"Professor Montoya"},
