@@ -11,6 +11,7 @@
 - Fonts load from this folder instead of Google (font_*.woff2, FONT_LICENSES.txt).
 - Items 10-13 (story_look.js, looks_cast.js): one-piece robes with soft folds and a closed front (all robed characters), smaller glasses placed on the eyes, thin scarf ends, dark eyes and brows for fair-haired women (they were painted the hair color), and different trousers and accessories for the officials. Skin, hair and main colors were kept.
 
+- Facts: the 17 corrections the owner approved on Dec 28, 2026 (Selective Service, regulatory agencies, campaign money, Voting Rights Act, Cabinet sorting, Magna Carta, Convention, midnight judges and others), plus the consent-of-the-governed line in Chapter 1, Level 2.
 - Clips: the old dialogue box no longer shows behind a clip, and the clip is sized so its buttons stay on screen on short displays.
 
 ## Tested (headless browser)
