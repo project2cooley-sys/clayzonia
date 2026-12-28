@@ -113,3 +113,18 @@ back after leaving the station. The hero's hairstyle comes from the model; hair
 and skin colour and top colour still follow the player's choices.
 To turn it off: localStorage.setItem('cz_newlook','0') in the browser, then reload.
 The recorded cutscene videos are unchanged.
+
+Continuous opening film and new narrator
+----------------------------------------
+New files opening_film.js and opening.mp4 (102 s, 720p, about 13 MB, no sound),
+one added line in index.html. The four opening cards now play as one film with
+dissolves and a closing title, filmed from the game's own 3D world. Captions
+change with the film; narration and music are played by the game, so "Narrator:
+On/Off" still works and the last segment still names the chosen student.
+
+The nine opening clips were re-recorded with a deep American male voice from the
+same script. This replaces the female narrator described above, and the fallback
+speech voice now prefers a male English voice.
+
+If the film is missing, unsupported or stalls, the game plays the original
+opening. To turn the film off: localStorage.setItem('cz_film','0'), then reload.
