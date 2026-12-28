@@ -1,30 +1,9 @@
 /* world.js: open-world layer for Clayzonia - Civics Lessons.
-   Narrator-only voices, minimap + waypoints + quest log, districts, townspeople routines and overheard talk,
+   Minimap + waypoints + quest log, districts, townspeople routines and overheard talk,
    progress you can see, a town square, bag / tools / skills, and more interiors.
    Everything is added on top of game.js. To switch the open-world layer off: localStorage.cz_world = '0'. */
 (() => {
   'use strict';
-
-  /* ================= voices: only the narrator speaks ================= */
-  // Character dialogue stays on screen; the recorded character voices no longer play.
-  // Read-aloud (an accessibility setting and the speaker button) still works with the device voice.
-  {
-    const say0 = window.say, line0 = window.playLine, settings0 = window.openSettings;
-    let who = '';
-    window.say = (speaker, text, color) => { who = speaker || ''; const r = say0(speaker, text, color); who = ''; return r; };
-    const choose0 = window.choose;
-    window.choose = (speaker, text, options, color) => { who = speaker || ''; const r = choose0(speaker, text, options, color); who = ''; return r; };
-    window.playLine = (t, force) => {
-      const speaker = who || (force && !document.getElementById('dlg').hidden ? document.querySelector('#dlg .who').textContent : '');
-      if (speaker && speaker !== 'Narrator') { window.stopLine(); return false; }
-      return line0(t, force);
-    };
-    window.openSettings = (...a) => {
-      const r = settings0(...a), box = document.getElementById('s_voices');
-      if (box && box.parentNode) box.parentNode.lastChild.textContent = ' Narrator (recorded story lines play automatically)';
-      return r;
-    };
-  }
 
   if (localStorage.getItem('cz_world') === '0') return;
 

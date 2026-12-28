@@ -150,10 +150,20 @@ sorting. Dialogue, sorting and questions are unchanged. The same cz_newlook off
 switch covers this scene.
 
 OPEN-WORLD ADD-ON (world.js)
-- Narrator-only voices: character dialogue is text only; narrator lines and background sound stay.
 - Minimap with click waypoints and gold trail, quest log (L), bag with tools, items and civic skills (I).
 - District light and ambient sound, walking townspeople with text-only overheard remarks.
 - Visible progress (banners, flowers, Old Hall repairs, milestone stones).
 - Town square with Town Hall, Library, Polling Place and Diner; six more walk-in interiors after their lessons; readable civics plaques.
-- To switch the open-world layer off (voices stay narrator-only): localStorage.cz_world = '0'
+- To switch the open-world layer off : localStorage.cz_world = '0'
 - Great Hall teachers have full-length gowns (story_look.js).
+
+CHAPTER 7, LEVEL 3 AND START-UP (Dec 28)
+- 20-second Métis clip (cut_metis.mp4) after the "The new gods" card, then one unscored due process question.
+- The 3D world stops drawing while a video clip is on screen.
+- voices_core.js now downloads after the title screen (voices_lazy.js); entering a chapter waits for it.
+
+Re-recorded dialogue
+- All 491 recorded lines were re-recorded. Each character has their own voice.
+- Story cards, signs, the newsstand, the train radio and other lines that belong to no one use the narrator voice from the opening film.
+- Recorded lines no longer read the student's name aloud (it still shows on screen).
+- Character dialogue plays again (this replaces the earlier narrator-only setting).

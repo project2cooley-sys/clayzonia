@@ -39,3 +39,10 @@ Size
 
 Credits
 - See assets/CREDITS.txt. All new models are CC0. The crowd murmur uses the Pixabay Content License, which is free to use but is not CC0.
+
+NEW CHARACTER DESIGNS IN EVERY SCENE
+- Named characters use the designs in looks_cast.js; background people use a lighter still version of the same style.
+- Only people near the player are animated, to keep school Chromebooks fast.
+- Character-select portraits use the new student designs.
+- Turn off: localStorage.setItem("cz_newlook","0") and reload.
+- Pre-rendered videos still show the earlier designs.

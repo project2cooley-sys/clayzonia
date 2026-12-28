@@ -1,16 +1,15 @@
 /* ============================================================================
-   Clayzonia - story outfits: Union Station, the train and the Great Hall.
-   The hero, the station trio and everyone in the dining car use the modern
-   townspeople models.
+   Clayzonia - character designs, in every scene.
+   Named people wear the design in looks_cast.js; everyone else gets a light,
+   still version in the same style.
    Turn off:  localStorage.setItem('cz_newlook','0')  then reload.
    If a model file fails to load, the original figure simply stays.
    ========================================================================== */
 (() => {
   'use strict';
-  const SCENES = /^(station|train|greathall)$/;
+  const SPECS = window.CZ_SPECS || {};
   let studentN = 0;
-  const HEIGHT = { gus: 1.86, conductor: 1.82, hesketh: 1.68, pim: 1.8, sela: 1.72, ilse: 1.68, tomas: 1.22, quill: 1.8, masked: 1.8, ardent: 1.86, vane: 1.78, student: 1.72 };
-  const enabled = () => { try { return localStorage.getItem('cz_newlook') !== '0'; } catch (e) { return true; } };
+    const enabled = () => { try { return localStorage.getItem('cz_newlook') !== '0'; } catch (e) { return true; } };
   let academy = false;            // story flag for the hero's blazer (not saved)
   let hero = null, heroOpts = null;
 
@@ -22,58 +21,92 @@
   const skinned = root => { const a = []; root.traverse(o => { if (o.isSkinnedMesh) a.push(o); }); return a; };
 
   /* ---------- who wears what ---------- */
-  function whoIs(o) {
-    if (o.player) return 'hero';
-    if (E.sc.name === 'station') return /^(gus|dani|tobias)$/.test(o.cast) ? o.cast : null;
-    if (E.sc.name === 'greathall' && o.simple && !o.cast) return 'student';
-    return Object.keys(HEIGHT).find(k => LOOKS[k] === o) || null;   // named cast
+  const BY_CAST = { gus: 'Porter Gus', dani: 'Dani', tobias: 'Tobias', marcus: 'Marcus', rowan: 'Rowan', quill: 'Professor Quill', pell: 'Mr. Pell',
+    ardent: 'Headmaster Ardent', vane: 'Provost Vane', eze: 'Professor Eze', montoya: 'Professor Montoya', hbell: 'Judge Bell', dee: 'Ms. Washington',
+    tomas: 'Tomas', speaker: 'House officer (speaker)', senn: '-Senn', ithar: '-Ithar', vael: '-Vael' };
+  const BY_LOOK = { conductor: 'Conductor', hesketh: 'Delegate Hesketh of Aldmere', pim: 'Pim Larkspur', sela: 'Envoy Sela Marsh', ilse: 'Ilse Varga',
+    tomas: 'Tomas', quill: 'Professor Quill', ardent: 'Headmaster Ardent', vane: 'Provost Vane', crown: 'Rowan' };
+  const ALIAS = { 'gus': 'Porter Gus', 'chief justice bell': 'Judge Bell', 'professor bell': 'Judge Bell', 'speaker rowan': 'Rowan', 'speaker rowan ashby': 'Rowan',
+    'the vice president': 'Vice president', 'the speaker of the house': 'House officer (speaker)', 'the president pro tempore of the senate': 'President pro tempore',
+    'the secretary of state': 'Secretary of state', 'the secretary of the treasury': 'Treasury secretary' };
+  const STONE = { '#54110c': ['Statue of hobbes', '#aba18d'], '#143711': ['Statue of locke', '#412511'], '#0d2052': ['Statue of rousseau', '#1d1109'], '#29145a': ['Statue of montesquieu', '#dcd2bc'] };
+  let byName = null;
+  function nameKey(name) {
+    if (!name) return null;
+    if (!byName) { byName = {}; for (const k in SPECS) { byName[k.toLowerCase()] = k; byName[SPECS[k].n.toLowerCase()] = k; } Object.assign(byName, ALIAS); }
+    const n = String(name).split(' · ')[0].replace(/\s*\([^)]*\)/, '').trim().toLowerCase();
+    return byName[n] || null;
   }
-  function outfitFor(o, who) {
+  function keyOf(o, name) {
+    if (o.cast) { const k = BY_CAST[o.cast] || (SPECS['-' + o.cast] ? '-' + o.cast : null); if (k && SPECS[k]) return k; }
+    for (const k in BY_LOOK) if (LOOKS[k] === o) return BY_LOOK[k];
+    if (typeof LOOK4 !== 'undefined' && name) {
+      if (o === LOOK4.m2 && /Hale/.test(name)) return 'Representative Hale';
+      if (o === LOOK4.s2 && /Ames/.test(name)) return 'Senator Ames';
+    }
+    return nameKey(name);
+  }
+  const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+  /* a design for someone who is not on the character sheet, from the game's own colours */
+  let plain = 0;
+  function townsLook(o) {
+    const f = o.body === 'f', top = o.coat || o.robe || o.top || o.tint || '#3b3f58', bottom = o.bottom || '#2b2b33';
+    const formal = o.coat || o.robe;
+    const base = f ? (formal ? 'w_Suit' : 'w_Casual') : formal ? 'm_Suit' : ['m_Casual_2', 'm_Casual_Hoodie'][String(top + (o.hair || '')).length % 2];
+    const cloth = { m_Suit: { Suit: top, Tie: o.scarf || shade(top, 0.6), White: '#eeeae2', Black: '#17151c' },
+      w_Suit: { Black: top, White: '#eeeae2' }, w_Casual: { White: top, Orange: bottom, Grey: '#d9d4c7' },
+      m_Casual_2: { LightBrown: top, LightBlue: bottom, Red_Dark: '#2b2b30', White: '#e8e4da' },
+      m_Casual_Hoodie: { Purple: top, LightBlue: bottom, White: '#e8e4da' } }[base];
+    const look = { base, skin: o.skin, hair: o.hair, cloth, scarf: o.scarf };
+    if (o.robe) look.gown = { color: o.robe, trim: shade(o.robe, 0.55), sleeves: true };
+    if (o.hairStyle === 'bun') look.bun = true;
+    if (o.hairStyle === 'locs') look.locs2 = o.hair;
+    if (o.scale && o.scale < 0.8) { look.headScale = 1.18; look.h = 1.22; }
+    return look;
+  }
+  /* uniform worn by students in the academy */
+  function uniform(o) {
+    const f = o.body === 'f';
+    return { swap: f ? 'w_Suit' : 'm_Suit', legs: '#4a4d5a', shoes: '#231a14',
+      cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf || '#c9a24a', White: '#f4f1e8', Black: '#17171c' } };
+  }
+  function heroSpec() {
+    try { return SPECS['-' + String(STATE.profile.charName).split(' ')[0].toLowerCase()] || null; } catch (e) { return null; }
+  }
+  /* returns { look, live }: live figures can move; the rest are a single still mesh */
+  function outfitFor(o, name, scene) {
     if (o.player) {
-      const f = o.body === 'f', base = f ? 'w_Casual' : 'm_Casual_Hoodie';
-      const id = { skin: o.skin, hair: o.hair };
-      const house = { scarf: o.scarf, scarf2: o.scarf2 };
-      if (!academy && E.sc.name !== 'greathall') return { base, ...id, ...house, backpack: '#7a5230',
-        cloth: f ? { White: o.top, Orange: '#34496b', Grey: '#3a3a40' } : { Purple: o.top, LightBlue: '#34496b' } };
-      return { base, ...id, ...house, backpack: '#7a5230', pin: true, swap: f ? 'w_Suit' : 'm_Suit',
-        cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf || '#c9a24a', White: '#f4f1e8', Black: '#17171c' },
-        legs: '#4a4d5a', shoes: '#231a14' };
+      const f = o.body === 'f', s = heroSpec(), base = f ? 'w_Casual' : 'm_Casual_Hoodie';
+      const id = { skin: (s && s.skin) || o.skin, hair: (s && s.hair) || o.hair };
+      const extra = s ? { locs2: s.locs2, bun: s.bun, glasses: s.glasses, brooch: s.brooch } : {};
+      const house = { scarf: o.scarf, scarf2: o.scarf2, backpack: '#7a5230', h: (s && s.h) || 1.76 };
+      const civil = scene === 'train' || scene === 'station';
+      if (!academy && civil) return { live: true, look: s ? { ...s, ...house, base: s.base, scarf: o.scarf } : { base, ...id, ...house,
+        cloth: f ? { White: o.top, Orange: '#34496b', Grey: '#3a3a40' } : { Purple: o.top, LightBlue: '#34496b' } } };
+      return { live: true, look: { base, ...id, ...extra, ...house, pin: true, ...uniform(o) } };
     }
-    if (o.cast === 'gus') return { base: 'm_Suit', skin: o.skin, hair: '#4a4540', porter: true,
-      cloth: { Suit: '#6b4526', Tie: '#1d2a44', White: '#efe6d2', Black: '#1b1512' } };
-    if (o.cast === 'dani') return { base: 'w_Casual', skin: o.skin, hair: o.hair, backpack: '#8a3b32',
-      cloth: { White: '#2c4a7a', Orange: '#3d3f48', Grey: '#d9d4c7' } };
-    if (o.cast === 'tobias') return { base: 'm_Casual_2', skin: o.skin, hair: o.hair, backpack: '#2f5d50',
-      cloth: { LightBrown: '#6d2f3a', LightBlue: '#3b4a63', Red_Dark: '#2b2b30', White: '#e8e4da' } };
-    const id = { skin: o.skin, hair: o.hair };
-    if (who === 'student') {
+    if (o.stone) {
+      const st = STONE[o.stone]; if (!st || !SPECS[st[0]]) return null;
+      const srgb = c => '#' + new THREE.Color(c).convertLinearToSRGB().getHexString();
+      const s = SPECS[st[0]], body = srgb(o.stone), hair = srgb(st[1]), trim = srgb(shade(o.stone, 1.9));
+      return { live: false, look: { ...s, skin: srgb(o.stoneSkin || o.stone), hair, locs2: s.locs2 && hair, beard: s.beard && hair, bow: s.bow && trim,
+        cloth: { Suit: body, Tie: body, White: trim, Black: body }, gown: { color: body, trim, sleeves: true }, legs: body, shoes: body,
+        h: 1.76 * (o.scale || 1) } };
+    }
+    if (o.mask) return { live: true, look: { base: 'm_Casual_Hoodie', skin: '#3a3a3a', hair: '#0d0d10', mask: true, h: 1.8,
+      cloth: { Purple: '#0d0d10', White: '#141418', LightBlue: '#141418' }, shoes: '#0d0d10' } };
+    const key = keyOf(o, name);
+    if (key) {
+      const s = SPECS[key], look = { ...s };
+      if (o === LOOKS.crown) look.crown = '#d9b55a';
+      return { key, live: true, look };
+    }
+    if (o.simple && o.scarf && !o.cast) {
       const f = o.body === 'f', heads = f ? ['w_Casual', 'w_Suit', 'w_Formal'] : ['m_Suit', 'm_Casual_2', 'm_Casual_Hoodie'];
-      const base = heads[studentN++ % heads.length];
-      return { base, swap: f ? 'w_Suit' : 'm_Suit', ...id, allHair: base === 'w_Formal', frozen: true, scarf: o.scarf, scarf2: o.scarf2,
-        cloth: f ? { Black: '#1f2c55', White: '#f4f1e8' } : { Suit: '#1f2c55', Tie: o.scarf, White: '#f4f1e8', Black: '#17171c' },
-        legs: '#4a4d5a', shoes: '#231a14' };
+      const base = heads[plain++ % heads.length];
+      return { live: false, look: { base, skin: o.skin, hair: o.hair, allHair: base === 'w_Formal', scarf: o.scarf, scarf2: o.scarf2, h: 1.72, ...uniform(o) } };
     }
-    if (who === 'ardent') return { base: 'm_Suit', ...id, locs: true, gown: { color: '#3a3858', trim: '#d9a92e', sleeves: true }, scarf: '#d9a92e', twin: true,
-      cloth: { Suit: '#2b2a3a', Tie: '#d9a92e', White: '#e8e4da', Black: '#17151c' } };
-    if (who === 'vane') return { base: 'w_Suit', ...id, pin: '#e76f51', gown: { color: '#2f2136', trim: '#6e4a7e', collar: true }, scarf: '#5a3f68',
-      cloth: { Black: '#1c1c22', White: '#cfc8d2' } };
-    if (who === 'conductor') return { base: 'm_Suit', ...id, hair: '#7d7d7d', cap: ['#1d2a44', '#141c30'], buttons: true,
-      cloth: { Suit: '#1d2a44', Tie: '#9e1b32', White: '#efe6d2', Black: '#121318' } };
-    if (who === 'hesketh') return { base: 'w_Formal', ...id, allHair: true, brooch: true,
-      cloth: { Red: '#5b2a6e', LimeGreen: '#5b2a6e', Brown: '#3a1b47', Gold: '#d9b55a' } };
-    if (who === 'pim') return { base: 'm_Suit', ...id, topHat: '#3a2a1a',
-      cloth: { Suit: '#3f6a3a', Tie: '#c98a2e', White: '#e9d9b0', Black: '#2a1f17' } };
-    if (who === 'sela') return { base: 'w_Suit', ...id, pin: true,
-      cloth: { Black: '#22325e', White: '#e8e4da' } };
-    if (who === 'ilse') return { base: 'w_Casual', ...id,
-      cloth: { White: '#666a72', Orange: '#45474f', Grey: '#3a3c43' } };
-    if (who === 'tomas') return { base: 'm_Casual_2', ...id, headScale: 1.18,
-      cloth: { LightBrown: '#6b6e74', LightBlue: '#3f434c', Red_Dark: '#2b2b30', White: '#d8d5cc' } };
-    if (who === 'quill') return { base: 'm_Suit', ...id, glasses: true, satchel: '#6b4a2e', gown: { color: '#6a533d', trim: '#3f2f21', sleeves: true },
-      cloth: { Suit: '#5a4a3a', Tie: '#2f4a3a', White: '#e8e4da', Black: '#211a14' } };
-    if (who === 'masked') return { base: 'm_Casual_Hoodie', skin: '#3a3a3a', hair: '#0d0d10', mask: true,
-      cloth: { Purple: '#0d0d10', White: '#141418', LightBlue: '#141418' }, shoes: '#0d0d10' };
-    return null;
+    return { live: !!name, look: townsLook(o) };
   }
 
   function paint(mesh, look) {
@@ -387,6 +420,33 @@
     }
   }
 
+  /* ---------- hair, hoods and finishing touches ---------- */
+  function extras(holder, rig, look) {
+    holder.updateMatrixWorld(true);
+    const all = skinned(rig), head = bounds(all.filter(m => partOf(m) === 'Head')), body = bounds(all.filter(m => partOf(m) === 'Body'));
+    const hc = head.getCenter(V()), hs = head.getSize(V()), R = hs.x * 0.5, chin = head.min.y;
+    const put = (b, geo, color, x, y, z, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, lambert(color)); m.material.side = THREE.DoubleSide; m.position.set(x, y, z); m.rotation.set(rx, 0, rz);
+      holder.add(m); m.updateMatrixWorld(true); const bn = rig.getObjectByName(b); if (bn) bn.attach(m); return m;
+    };
+    const Sp = (r, a, b, c, d) => new THREE.SphereGeometry(r, 12, 10, a, b, c, d);
+    if (look.afro) { const m = put('Head', Sp(R * 1.16), look.hair, hc.x, head.max.y - R * 0.62, hc.z - R * 0.42); m.scale.set(1.08, 1, 0.92); }
+    if (look.bun) put('Head', Sp(R * 0.45), look.hair, hc.x, head.max.y - 0.07, head.min.z + 0.03);
+    if (look.pony) { const m = put('Head', Sp(R * 0.38), look.hair, hc.x, hc.y - 0.05, head.min.z - 0.01); m.scale.y = 2; }
+    if (look.wrap) { const m = put('Head', Sp(R * 1.04, 0, Math.PI * 2, 0, Math.PI * 0.42), look.wrap, hc.x, head.max.y - R * 0.93, hc.z - 0.015); m.rotation.x = -0.28; put('Head', Sp(R * 0.42), look.wrap, hc.x, head.max.y - 0.01, hc.z - 0.07); }
+    if (look.beard) put('Head', Sp(0.052, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), look.beard, hc.x, chin + hs.y * 0.25, head.max.z - 0.065);
+    if (look.locs2) for (let i = 0; i <= 14; i++) { const a = Math.PI * (i / 14 * 1.1 - 0.05); put('Head', new THREE.CylinderGeometry(0.014, 0.011, 0.24, 6), look.locs2, hc.x + Math.cos(a) * hs.x * 0.47, hc.y - 0.05, hc.z - Math.sin(a) * hs.z * 0.45); }
+    const front = bounds(all.filter(m => partOf(m) === 'Body'), p => Math.abs(p.x) < 0.09 && Math.abs(p.y - (body.min.y + (body.max.y - body.min.y) * 0.7)) < 0.14).max.z;
+    if (look.bow) for (const x of [-1, 1]) put('Chest', new THREE.ConeGeometry(0.03, 0.06, 4), look.bow, x * 0.03, Math.min(chin, body.max.y) - 0.02, front + 0.012, 0, x * Math.PI / 2);
+    if (look.apron) { const hy = rig.getObjectByName('Hips').getWorldPosition(V()).y; put('Hips', new THREE.BoxGeometry(0.26, 0.42, 0.012), look.apron, 0, hy - 0.13, front + 0.025); }
+    if (look.pearls) { const m = put('Chest', new THREE.TorusGeometry(0.062, 0.011, 6, 24), look.pearls, 0, body.max.y - 0.045, front - 0.035); m.rotation.x = 1.15; }
+    if (look.streak) put('Head', Sp(R * 0.5), look.streak, hc.x, head.max.y - 0.045, head.min.z + 0.01);
+    if (look.headphones) { put('Head', new THREE.TorusGeometry(R * 0.98, 0.012, 6, 20, Math.PI), '#222228', hc.x, hc.y + 0.02, hc.z - 0.01); for (const x of [-1, 1]) put('Head', Sp(0.04), '#222228', hc.x + x * R * 0.96, hc.y, hc.z - 0.01); }
+    if (look.hoodDown) { const m = put('Neck', Sp(0.11), look.hoodDown, 0, chin, head.min.z + 0.02); m.scale.set(1.2, 0.7, 0.8); }
+    if (look.hoodUp) { put('Head', Sp(R * 1.4, Math.PI * 0.8, Math.PI * 1.4, 0, Math.PI * 0.82), look.hoodUp, hc.x, hc.y, hc.z); for (const x of [-0.04, 0.04]) { const e = put('Head', Sp(0.016), look.glow, x, hc.y, head.max.z + 0.005); e.material.emissive = lin(look.glow); } }
+    if (look.crown) { put('Head', new THREE.CylinderGeometry(R * 0.66, R * 0.6, 0.06, 12, 1, true), look.crown, hc.x, head.max.y + 0.01, hc.z); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; put('Head', new THREE.ConeGeometry(0.018, 0.05, 4), look.crown, hc.x + Math.cos(a) * R * 0.64, head.max.y + 0.06, hc.z + Math.sin(a) * R * 0.64); } }
+  }
+
   /* ---------- background students: posed once, then one plain mesh each ----------
      No skeleton or animation at run time, so a full hall stays cheap.          */
   let flat = null;
@@ -433,66 +493,93 @@
   }
 
   /* ---------- swap the new rig into the existing character object ---------- */
-  function dress(c, o, who) {
-    const look = outfitFor(o, who);
-    if (!look) return;
+  const STILL = new Map();        // finished still figures, shared by look-alikes
+  const shown = c => c.userData.czRig || c.userData.czStill;
+  function dress(c, o) {
     peopleLoad().then(P => {
-      if (!P || !P.models[look.base] || (look.swap && !P.models[look.swap])) return;
-      const rig = THREE.SkeletonUtils.clone(P.models[look.base]);
-      if (look.swap) swapParts(rig, P.models[look.swap]);
-      const holder = new THREE.Group();
-      holder.add(rig);
-      skinned(rig).forEach(m => { m.frustumCulled = false; paint(m, look); });
-      holder.updateMatrixWorld(true);
-      const bb = bounds(skinned(rig)), height = HEIGHT[who] || 1.76, seated = !!c.userData.seated;
-      const scale = height / Math.max(0.1, bb.max.y - bb.min.y);
-      addDetails(holder, rig, look);
-
-      const mixer = new THREE.AnimationMixer(rig), acts = {};
-      if (!seated) for (const n of ['Idle', 'Walk', 'Wave', 'Interact']) if (P.clips[n]) acts[n] = mixer.clipAction(P.clips[n]);
-      if (seated) { holder.updateMatrixWorld(true); }
-      // stand the soles on the floor, measured in the pose the player actually sees
-      if (acts.Idle) { acts.Idle.play(); mixer.update(0); holder.updateMatrixWorld(true); }
-      const floor = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
-      if (acts.Idle) acts.Idle.stop();
-      if (seated) {
-        // hip joint just above the bench cushion (0.46 high), whatever the figure's size
-        const feet = P.clips.Idle && mixer.clipAction(P.clips.Idle).play();
-        mixer.update(0); holder.updateMatrixWorld(true);
-        const low = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
-        if (feet) feet.stop();
-        const hipY = 0.57 / scale + low;
-        const body = look.swap || look.base;
-        const idle = bakeSit(body, P, 'Idle', hipY, height, low), talk = look.frozen ? null : bakeSit(body, P, 'Interact', hipY, height, low);
-        if (!idle) return;                                   // keep the original seated figure
-        // a child gets a slightly larger head, so the clip must not reset its size
-        const fit = k => { if (!look.headScale) return k; const n = k.clone(); n.tracks = n.tracks.filter(t => t.name !== 'Head.scale'); return n; };
-        if (look.headScale) rig.getObjectByName('Head').scale.multiplyScalar(look.headScale);
-        acts.Idle = mixer.clipAction(fit(idle));
-        if (talk) acts.Interact = acts.Wave = mixer.clipAction(fit(talk));
-        holder.position.y = -low * scale;
-        c.position.y = 0;
-      } else holder.position.y = -floor * scale;
-      holder.scale.setScalar(scale);
-      if (o.player || who === 'masked') { const run = bakeRun(look.base, P); if (run) acts.Run = mixer.clipAction(run); }
-
-      const shadow = c.userData.__czShadow;
-      c.children.slice().forEach(k => { if (k !== shadow) c.remove(k); });
-      c.scale.setScalar(1);
-      c.add(holder);
-      const { it, cx, cz } = c.userData;   // keep what the game itself stores on the figure
-      if (look.frozen) {
-        play({ acts, cur: null }, 'Idle', 0); mixer.update(Math.random() * 3);
-        c.remove(holder);                       // measure in the figure's own space, not the room's
-        c.add(freeze(holder));
-        c.userData = { seated: true, it, cx, cz, __czShadow: shadow };
-        return;
+      if (!P || !c.czChar) return;
+      // decided here, after the game has had the chance to name the figure
+      const made = outfitFor(o, c.czName, c.czScene);
+      if (!made) return;
+      const look = made.look;
+      if (!P.models[look.base] || (look.swap && !P.models[look.swap])) return;
+      const seated = !!(c.userData.seated || o.sit);
+      const sig = JSON.stringify(look) + seated + made.live;
+      if (c.czSig === sig) return;
+      const height = look.h || 1.76;
+      let still = !made.live && STILL.get(sig), built = null;
+      if (!still) {
+        built = build(P, o, look, height, seated, made.live);
+        if (!built) return;                                   // keep the original figure
+        still = built.still;
+        if (!made.live) STILL.set(sig, still);
       }
-      c.userData = { czRig: { mixer, acts, cur: null, once: 0 }, it, cx, cz, __czShadow: shadow, phase: Math.random() * 6 };
-      play(c.userData.czRig, 'Idle', 0);
-      mixer.update(Math.random() * 2);
-      if (E.animChars) E.animChars.push(c); else E.animChars = [c];
-    }).catch(e => console.warn('story outfit failed', e));
+      place(c, o, sig, made.live ? built : null, still, seated);
+    }).catch(e => console.warn('character design failed', e));
+  }
+
+  function build(P, o, look, height, seated, live) {
+    const rig = THREE.SkeletonUtils.clone(P.models[look.base]);
+    if (look.balding) look.allHair = false;
+    if (look.swap) swapParts(rig, P.models[look.swap]);
+    const holder = new THREE.Group();
+    holder.add(rig);
+    skinned(rig).forEach(m => { m.frustumCulled = false; paint(m, look); });
+    holder.updateMatrixWorld(true);
+    const bb = bounds(skinned(rig));
+    const scale = height / Math.max(0.1, bb.max.y - bb.min.y);
+    addDetails(holder, rig, look);
+    extras(holder, rig, look);
+
+    const mixer = new THREE.AnimationMixer(rig), acts = {};
+    if (!seated) for (const n of ['Idle', 'Walk', 'Wave', 'Interact']) if (P.clips[n]) acts[n] = mixer.clipAction(P.clips[n]);
+    // stand the soles on the floor, measured in the pose the player actually sees
+    if (acts.Idle) { acts.Idle.play(); mixer.update(0); holder.updateMatrixWorld(true); }
+    const floor = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
+    if (acts.Idle) acts.Idle.stop();
+    if (seated) {
+      // hip joint just above the bench cushion (0.46 high), whatever the figure's size
+      const feet = P.clips.Idle && mixer.clipAction(P.clips.Idle).play();
+      mixer.update(0); holder.updateMatrixWorld(true);
+      const low = bounds(skinned(rig).filter(m => partOf(m) === 'Feet')).min.y;
+      if (feet) feet.stop();
+      const hipY = 0.57 / scale + low;
+      const body = look.swap || look.base;
+      const idle = bakeSit(body, P, 'Idle', hipY, height, low), talk = live ? bakeSit(body, P, 'Interact', hipY, height, low) : null;
+      if (!idle) return null;
+      // a child gets a slightly larger head, so the clip must not reset its size
+      const fit = k => { if (!look.headScale) return k; const n = k.clone(); n.tracks = n.tracks.filter(t => t.name !== 'Head.scale'); return n; };
+      acts.Idle = mixer.clipAction(fit(idle));
+      if (talk) acts.Interact = acts.Wave = mixer.clipAction(fit(talk));
+      holder.position.y = -low * scale;
+    } else holder.position.y = -floor * scale;
+    if (look.headScale) rig.getObjectByName('Head').scale.multiplyScalar(look.headScale);
+    holder.scale.setScalar(scale);
+    if (o.player || o.mask) { const run = bakeRun(look.base, P); if (run) acts.Run = mixer.clipAction(run); }
+
+    const z = { acts, mixer, cur: null, once: 0, holder, player: !!o.player };
+    play(z, 'Idle', 0);
+    mixer.update(Math.random() * 2);
+    z.still = freeze(holder);           // one mesh, one draw call: shown when the player is not close
+    return z;
+  }
+
+  function place(c, o, sig, z, still, seated) {
+    const old = c.userData, shadow = old.__czShadow;
+    // remove the old figure only; anything the game added to it since (a marker, a prop) stays
+    (c.czOrig || []).forEach(k => { if (k !== shadow && k.parent === c) c.remove(k); });
+    if (old.model) { c.scale.setScalar(1); if (seated) c.position.y = 0; }
+    const mesh = new THREE.Mesh(still.geometry, still.material);
+    const parts = z ? [z.holder, mesh] : [mesh];
+    parts.forEach(k => c.add(k));
+    c.czOrig = parts; c.czSig = sig;
+    const { it, cx, cz, top, head } = old;   // keep what the game itself stores on the figure
+    const keep = { it, cx, cz, top, head, __czShadow: shadow, legs: [], arms: [] };
+    if (!z) { c.userData = { ...keep, seated: true, czStill: true }; return; }
+    z.mesh = mesh; z.holder.visible = z.player; mesh.visible = !z.player;
+    c.userData = { ...keep, seated, czRig: z, phase: Math.random() * 6 };
+    if (!E.animChars) E.animChars = [];
+    if (!E.animChars.includes(c)) E.animChars.push(c);
   }
 
   function play(z, name, fade = 0.18) {
@@ -503,11 +590,23 @@
     z.cur = name;
   }
 
+  /* Only people close to the player (or the story camera) are animated. */
+  const here = V();
+  function near(c) {
+    c.getWorldPosition(here);
+    const R = SET.gfx === 'low' ? 5 : 9, d = p => Math.hypot(p.x - here.x, p.z - here.z);
+    return (E.pos && d(E.pos) < R) || (E.cine && E.cam && d(E.cam.position) < R);
+  }
+
   function animate(c, speed, dt) {
     const u = c.userData, z = u.czRig;
     u.frame = E.frame;
-    if (c.czChar && c.czChar.gesture) {
-      const g = c.czChar.gesture; c.czChar.gesture = null;
+    const g = c.czChar && c.czChar.gesture;
+    const live = z.player || speed > 0.2 || !!g || z.once > 0 || near(c);
+    z.holder.visible = live; z.mesh.visible = !live;
+    if (!live) return;
+    if (g) {
+      c.czChar.gesture = null;
       if (z.acts[g] && speed < 0.2) { z.cur = null; z.acts[g].setLoop(THREE.LoopOnce); play(z, g); z.once = z.acts[g].getClip().duration; }
     }
     z.once = Math.max(0, z.once - dt);
@@ -520,35 +619,77 @@
   }
 
   /* ---------- hooks ---------- */
-  const make0 = window.makeChar, char0 = window.animChar, model0 = window.animModel, inter0 = window.interact;
+  const make0 = window.makeChar, char0 = window.animChar, model0 = window.animModel, inter0 = window.interact, seat0 = window.seatChar;
   window.makeChar = function (o) {
     const c = make0.apply(this, arguments);
     try {
-      if (o && o.player) studentN = 0;
-      const who = enabled() && o && !o.stone && E.sc && SCENES.test(E.sc.name) ? whoIs(o) : null;
-      if (who) {
-        c.czChar = { gesture: null };
+      if (o && o.player) plain = 0;
+      if (enabled() && o && !o.proc && !drawing && E.sc) {
+        c.czChar = { gesture: null }; c.czO = o; c.czScene = E.sc.name; c.czOrig = c.children.slice();
         if (o.player) { hero = c; heroOpts = o; }
-        dress(c, o, who);
+        dress(c, o);
       }
     } catch (e) { console.warn(e); }
     return c;
   };
-  window.animChar = function (c, speed, dt) { return c.userData.czRig ? animate(c, speed, dt) : char0.apply(this, arguments); };
-  window.animModel = function (c, speed, dt) { return c.userData.czRig ? animate(c, speed, dt) : model0.apply(this, arguments); };
+  window.seatChar = function (c) {
+    if (c.czSig) { c.userData.seated = true; dress(c, c.czO); c.rotation.y = arguments[1]; return; }
+    const r = seat0.apply(this, arguments);
+    if (c.czChar) c.czOrig = c.children.slice();
+    return r;
+  };
+  window.animChar = function (c, speed, dt) { if (c.userData.czRig) return animate(c, speed, dt); if (c.userData.czStill) return; return char0.apply(this, arguments); };
+  window.animModel = function (c, speed, dt) { if (c.userData.czRig) return animate(c, speed, dt); if (c.userData.czStill) return; return model0.apply(this, arguments); };
   window.interact = function (o) {
-    if (o && o.obj && o.obj.czChar && typeof o.act === 'function') {
-      const act = o.act, who = o.obj, g = o.name === 'Porter Gus' ? 'Wave' : 'Interact';
-      o.act = function () { if (!calm()) who.czChar.gesture = g; return act.apply(this, arguments); };
+    const who = o && o.obj;
+    if (who && who.czChar) {
+      if (o.name) { who.czName = o.name; if (shown(who)) dress(who, who.czO); }
+      if (typeof o.act === 'function') {
+        const act = o.act, g = o.name === 'Porter Gus' ? 'Wave' : 'Interact';
+        o.act = function () { if (!calm()) who.czChar.gesture = g; return act.apply(this, arguments); };
+      }
     }
     return inter0.apply(this, arguments);
   };
+
+  /* Character-select portraits: show the old ones at once, then redraw them with the new designs. */
+  const portraits0 = window.makePortraits;
+  let drawing = false, redrawn = false;
+  window.makePortraits = function () {
+    drawing = true;
+    let pics;
+    try { pics = portraits0.apply(this, arguments); } finally { drawing = false; }
+    if (enabled() && !redrawn && pics[0]) { redrawn = true; redraw(pics).catch(e => console.warn('portraits', e)); }
+    return pics;
+  };
+  async function redraw(pics) {
+    const P = await peopleLoad();
+    if (!P) return;
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setSize(180, 200); r.outputEncoding = THREE.sRGBEncoding;
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff4e4', '#5a6070', 1.0));
+    const sun = new THREE.DirectionalLight('#ffffff', 0.6); sun.position.set(1.5, 3, 4); sc.add(sun);
+    const cam = new THREE.PerspectiveCamera(26, 180 / 200, 0.1, 20);
+    CHARACTERS.forEach((ch, i) => {
+      const spec = SPECS['-' + ch.name.split(' ')[0].toLowerCase()];
+      if (!spec || !P.models[spec.base]) return;
+      const z = build(P, {}, { ...spec }, spec.h, false, false);
+      z.still.rotation.y = 0.25; sc.add(z.still);
+      cam.position.set(0, spec.h * 0.93, 1.55); cam.lookAt(0, spec.h * 0.86, 0);
+      r.render(sc, cam);
+      const url = r.domElement.toDataURL('image/png'), old = pics[i];
+      sc.remove(z.still); z.still.geometry.dispose();
+      pics[i] = url;                       // the game keeps this same list
+      document.querySelectorAll('img').forEach(im => { if (im.src === old) im.src = url; });
+    });
+    r.dispose(); try { r.forceContextLoss(); } catch (e) {}
+  }
 
   window.CZ_STORY = function (flag) {
     if (flag === 'arrive') academy = false;
     if (flag === 'academy' && !academy) {
       academy = true;
-      if (hero && heroOpts && hero.parent) dress(hero, heroOpts, 'hero');
+      if (hero && heroOpts && hero.parent) dress(hero, heroOpts);
     }
   };
 })();

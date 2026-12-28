@@ -517,7 +517,7 @@ function applyGfx(){
 function resize(){
   if(!E.r) return;
   const w=innerWidth,h=innerHeight;
-  E.r.setSize(w,h,false); E.cam.aspect=w/h; E.cam.updateProjectionMatrix();
+  E.r.setSize(w,h,false); E.cam.aspect=w/h; E.cam.updateProjectionMatrix(); if(E.sc&&clipOpen()) E.r.render(E.scene,E.cam);
 }
 
 /* ---------- materials & primitives ---------- */
@@ -1626,7 +1626,7 @@ function camPos(){
 }
 function loop(){
   requestAnimationFrame(loop);
-  const dt=Math.min(0.05,E.clock.getDelta()); E.t+=dt; E.frame=(E.frame||0)+1;
+  const dt=Math.min(0.05,E.clock.getDelta()); if(E.sc&&clipOpen()) return; E.t+=dt; E.frame=(E.frame||0)+1;
   if(!E.sc){ E.r.render(E.scene,E.cam); return; }
   // movement
   let mx=0,mz=0; const K=E.keys;
@@ -6495,6 +6495,9 @@ QUESTS.c7l3=()=>new Promise(resolve=>{
     setObj(''); dlgHide();
     await storyCard('Long ago · the temple steps in Ahm','Hide, sweetheart','When the end came for the last god, Connor took her power for himself on the temple steps, and the other heirs knelt to him one by one. Only Cyrus, hurt on the stone, looked up at him and said, <i>“No.”</i> He raised his hand. When the light cleared, the step where she had lain looked empty. She was lying right there, at his feet, wrapped in Ruth’s last gift like a veil, and he looked straight through her and saw only stone. <i>Hide, sweetheart,</i> said the old voice in her mind. <i>He won’t ever see you again, unless you let him.</i> That night Connor opened the Book of Becoming with the power of three gods. Every page was blank.');
     await storyCard('Long ago · Métis, the long millennia','The new gods','For a long time after, the Métisians worshipped the five. A child left fruit at their door. A fisherman, caught in a storm, called out to the woman with the glowing eyes, and the wind stilled. Within a thousand years they had a word for the five strangers, which Cyrus, sweeping the temple floors unseen with her hood up, never once said aloud: <b>the new gods.</b> And Connor, each night, sat beside the ring and reached through it to a machine in a vault under Washington, moving files, planting a leak, arranging his own welcome home.');
+    await playCutscene('metis');
+    await ask('Ms. Washington',{q:'In our story, the new gods could still a storm, and nobody on Métis could tell them no. What does due process require of a powerful government?',o:['It must follow fair procedures before it takes away life, liberty or property','It may skip fair procedures whenever its leaders are trying to help','It must win a vote of the people before every arrest','It must follow fair procedures only for people who are innocent'],a:0,why:'Good intentions are not enough. The 5th and 14th Amendments limit government power, so even a leader people admire has to follow fair procedures.',hint:'Due process asks whether the government plays fair while it finds out.',concept:'Due process'},C.dee,{unscored:true});
+    dlgHide();
     resolve(); }),()=>stage!==1);
   RC_DP.forEach((d,i)=>{ asTalker(chars[i],d.who,()=>step(async()=>{ await say(d.who,d.line,d.look==='bell'?C.bell:C.member); await ask(d.who,d.q,d.look==='bell'?C.bell:C.member); did[i]=1; addPts(3); sfx('chime'); obj(); }),()=>stage===1&&!did[i]&&RC_DP.findIndex((x,k)=>!did[k])===i); });
   lostPage(-13.4,9.4,'“…nor shall any State deprive any person of life, liberty, or property, without due process of law…” (14th Amendment)');
@@ -7563,7 +7566,9 @@ function lockDone(){ const ch=LOCK_CH; if(!ch) return false;
 function partMsg(ch){ return LOCK?`${ch} opens with its chapter code. Your teacher will give it to you when it’s time.`:`${ch} is ${partOf(ch)} of the game.`; }
 
 /* ---------- CUTSCENES: short narrated videos that open some lessons ---------- */
-const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'} };
+const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'}, metis:{src:'cut_metis.mp4',title:'And the wind stilled',kicker:'Long ago · Métis'} };
+/* true while a video clip is on screen: the 3D world behind it stops drawing so the clip plays smoothly */
+function clipOpen(){ const v=document.getElementById('cs_v'); return !!(v&&!v.closest('[hidden]')); }
 function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(false);
   STATE.seenCuts=STATE.seenCuts||{}; const seen=!!STATE.seenCuts[id];
   return new Promise(res=>{ let done=false; const pc=BGM.cue; music(null); hush();
