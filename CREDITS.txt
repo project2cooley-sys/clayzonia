@@ -18,6 +18,7 @@ Sounds
 - Park ambiences (birds, wind), from OpenGameArt.org – CC0 (as supplied)
 - Crowd murmur: "Murmur on Ferry 1" by freesound_community, from Pixabay (Pixabay Content License: free to use, no attribution required). Note: this license is not CC0.
 - UI sounds (ok, no, chime, page, step, click) and impact sounds (gavel, stamp, door, printing press): made for this game with code, released by the game's author as CC0.
+- Location sounds (amb_room, amb_study, amb_train, amb_water, amb_wind, amb_night, amb_fire) and knock_radio: made for this game with code, CC0.
 
 The models were converted to GLB, trimmed and compressed for school Chromebooks. The cutscene videos and narration were made for this game.
 

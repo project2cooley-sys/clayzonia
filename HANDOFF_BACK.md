@@ -94,3 +94,13 @@ Far things are simple; near things gain shape, movement and extras. Off switch: 
 - In calm mode, background people in these two areas now stand naturally instead of in the model's blank pose.
 Tested: all Chapter 4 and 9 lessons and both bosses played to the end, plus samples elsewhere; calm mode and low graphics; no page errors.
 Not tested: a real Chromebook. Speeds measured here come from a computer with no graphics chip.
+
+## Sound (`sound.js`) - waiting for the owner's preview
+- Theme music plays only on the title page and character select. All other music requests, the Charter Page fanfare included, are now silent.
+- Every location has its own quiet mix (table at the top of sound.js). The campfire and Cloister fountain get louder as you walk up to them.
+- Background sounds drop to under half while anyone speaks and to a quarter during clips. Calm mode halves them.
+- The Pressroom press thumps about a third as often; the Court gavel is much softer.
+- The Métis clip is muted because its soundtrack is only music. The other 11 clips have narration and effects, no music, and are unchanged.
+- The old music is still inside game.js, unused, in case it is wanted back.
+- New files: amb_room, amb_study, amb_train, amb_water, amb_wind, amb_night, amb_fire and knock_radio (.mp3), made with code.
+Measured: every location about -34 to -43 dB, far below the voices. Not tested: how it sounds to a person, or on Chromebook speakers.

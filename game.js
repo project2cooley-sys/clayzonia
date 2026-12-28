@@ -436,10 +436,10 @@ function openSettings(){
     <label>Reading speed <select id="s_rate"><option value="0.8">Slower</option><option value="1">Normal</option><option value="1.2">Faster</option></select></label>
     <label class="tog"><input type="checkbox" id="s_large" ${SET.large?'checked':''}> Large text</label>
     <label class="tog"><input type="checkbox" id="s_calm" ${SET.calm?'checked':''}> Calm mode (less motion and sound)</label>
-    <label class="tog"><input type="checkbox" id="s_sound" ${SET.sound?'checked':''}> Sound effects</label>
-    <label class="tog"><input type="checkbox" id="s_music" ${SET.music?'checked':''}> Music</label>
+    <label class="tog"><input type="checkbox" id="s_sound" ${SET.sound?'checked':''}> Sound effects and background sounds</label>
+    <label class="tog"><input type="checkbox" id="s_music" ${SET.music?'checked':''}> Theme music (title page and character select)</label>
     <label class="tog"><input type="checkbox" id="s_narr" ${SET.narrator!==false?'checked':''}> Narrator voice in story scenes</label>
-    <label>Music volume <input type="range" id="s_mvol" min="0" max="1" step="0.05" value="${SET.musicVol??0.5}"></label>
+    <label>Music and background volume <input type="range" id="s_mvol" min="0" max="1" step="0.05" value="${SET.musicVol??0.5}"></label>
     <label class="tog"><input type="checkbox" id="s_timers" ${SET.timers?'checked':''}> Show stage timers</label>
     <label>Graphics <select id="s_gfx"><option value="auto">Auto</option><option value="low">Low (smoother on older Chromebooks)</option></select></label>
     <label>Camera speed <input type="range" id="s_cam" min="0.4" max="2" step="0.1" value="${SET.camSpeed}"></label>
@@ -1226,8 +1226,8 @@ function ambPlay(file, vol=0.35){
   if(!SET.sound) return null;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
   const g=AC.createGain(); g.gain.value=0.0001; g.connect((window.CZ_OUT||(a=>a.destination))(AC)); const h={g,src:null,vol,dead:false}; PACK.amb.push(h);
-  const key='a|'+file; const go=buf=>{ if(h.dead||!buf) return; const s=AC.createBufferSource(); s.buffer=buf; s.loop=true; s.loopStart=0.3; s.loopEnd=Math.max(1,buf.duration-0.3); s.connect(g); s.start(0, Math.random()*Math.max(1,buf.duration-2)); h.src=s;
-    const t=AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol*ambLevel(),t+2.5); };
+  const key='a|'+file; const go=buf=>{ if(h.dead||!buf) return; const s=AC.createBufferSource(); s.buffer=buf; s.loop=true; s.loopStart=0.3; s.loopEnd=/amb_/.test(file)?20.3:Math.max(1,buf.duration-0.3); s.connect(g); s.start(0, Math.random()*Math.max(1,buf.duration-2)); h.src=s;
+    const t=AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(Math.max(0.0001,vol*ambLevel()*(h.near??1)),t+2.5); };
   if(PACK.cache[key]) PACK.cache[key].then(go);
   else PACK.cache[key]=czFetchBuf([file,'audio/'+file,PACK.base+'audio/'+file]).then(b=>b?new Promise((res,rej)=>AC.decodeAudioData(b,res,rej)):null).catch(()=>null), PACK.cache[key].then(go);
   return h;
@@ -1380,8 +1380,8 @@ function woodsCityHall(){
 
 UPGRADE.court=()=>{
   ambPlay('murmur.mp3',0.16);
-  setTimeout(()=>knock('gavel',0.8),1800);
-  const iv=()=>{ if(E.sc&&E.sc.name==='court'){ knock('gavel',0.55); E.sc.gavelT=setTimeout(iv,45000+Math.random()*30000); } }; E.sc.gavelT=setTimeout(iv,40000);
+  setTimeout(()=>knock('gavel',0.3),1800);
+  const iv=()=>{ if(E.sc&&E.sc.name==='court'){ knock('gavel',0.2); E.sc.gavelT=setTimeout(iv,45000+Math.random()*30000); } }; E.sc.gavelT=setTimeout(iv,40000);
   const wood=M('#5a3a24'), dark=M('#3a2716'), gold=M('#c9a24a'), velvet=M('#7a1424'), marble=M('#ece6d8');
   // after the Supreme Court courtroom: red drapes and marble columns behind the bench, a clock above it
   for(let x=-10.2;x<=10.2;x+=0.6){ const k=Math.round((x+10.2)/0.6)%2; box(0.62,8.6,0.12,k?velvet:M('#6a1020'),null,x,4.6,-13.85-(k?0:0.06)); }
@@ -1431,7 +1431,7 @@ UPGRADE.court=()=>{
 UPGRADE.pressroom=()=>{
   ambPlay('murmur.mp3',0.15);
   E.sc.pressBeat=0;
-  E.onTick.push(dt=>{ if(!E.pos||SET.calm) return; E.sc.pressBeat-=dt; if(E.sc.pressBeat<=0){ E.sc.pressBeat=1.15; const d=Math.hypot(E.pos.x-0,E.pos.z+2); if(d<14) knock('press',Math.max(0.15,1-d/14)*0.8); } });
+  E.onTick.push(dt=>{ if(!E.pos||SET.calm) return; E.sc.pressBeat-=dt; if(E.sc.pressBeat<=0){ E.sc.pressBeat=3.2; const d=Math.hypot(E.pos.x-0,E.pos.z+2); if(d<14) knock('press',Math.max(0.15,1-d/14)*0.8); } });
   // the big press comes alive: rollers that turn, a flywheel, and a ribbon of paper running through it
   { const iron=M('#2b2f36'), steel=M('#8a9099'), paper=M('#f2ecdc'), rollers=[];
     for(let k=0;k<4;k++){ const r=cyl(0.26,0.26,2.6,k%2?steel:iron,null,-2.1+k*1.4,2.45,-2,16); r.rotation.x=Math.PI/2; rollers.push(r); }
@@ -2770,7 +2770,7 @@ const ROADMAP=[
   ['Chapter 5','The Executive Tower','SSCG9–12'],['Chapter 6','The Court of Review','SSCG13'],['Chapter 7','The Rights Conservatory','SSCG6–7, SSCG14'],
   ['Chapter 8','The Pressroom','SSCG15–16'],['Chapter 9','The Boundary Woods','SSCG5, SSCG17'],['Finale','The Capitol','SSCG18']];
 function mapScreen(){
-  leaveHub(); music('title'); RUN=null; setStage(''); setObj(''); $('#hud').hidden=true;
+  leaveHub(); music(null); RUN=null; setStage(''); setObj(''); $('#hud').hidden=true;
   if(E.ok && E.sc?.name!=='cloister'){ loadScene('cloister',[0,0,Math.PI]); E.player.visible=false; E.camDist=10; E.camPitch=0.38; }
   if(E.ok){ E.attract=true; E.locked=true; }
   const P=STATE.profile, H=HOUSES[P.house];
@@ -7598,7 +7598,7 @@ function partMsg(ch){ return LOCK?`${ch} opens with its chapter code. Your teach
 /* ---------- CUTSCENES: short narrated videos that open some lessons ---------- */
 /* the handwriting on this clip is faint, so the same words also appear under it */
 const ISLAND_CAPS=[[0,'It is 5:52 a.m. off the Louisiana coast.'],[4.7,'The sea glows violet, and rises.'],[8.7,'Stone climbs out of the water.'],[14.7,'Tomás films it, and 400 million people watch by nine.'],[21.7,'Every boat nearby can see the islands.'],[24.7,'Every satellite sees only open water.']];
-const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{caps:ISLAND_CAPS,src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'}, metis:{src:'cut_metis.mp4',title:'And the wind stilled',kicker:'Long ago · Métis'} };
+const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{caps:ISLAND_CAPS,src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'}, metis:{src:'cut_metis.mp4',title:'And the wind stilled',kicker:'Long ago · Métis',quiet:true} };
 /* true while a video clip is on screen: the 3D world behind it stops drawing so the clip plays smoothly */
 function clipOpen(){ const v=document.getElementById('cs_v'); return !!(v&&!v.closest('[hidden]')); }
 function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(false);
@@ -7611,6 +7611,7 @@ function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(
       ${C.caps?'<p id="cs_cap" aria-live="polite" style="margin:8px 0 0;min-height:2.9em;background:#1c2129;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:1.1em;line-height:1.4"></p>':''}
       <p class="sub" id="cs_note" style="margin:8px 0 0">${seen?'You have seen this clip before. You can rewatch it or move forward.':'Watch the whole clip. The Rewatch and Forward buttons appear when it ends.'}</p>
       <div class="row"><button class="ghost" id="cs_re" type="button" ${seen?'':'hidden'}>Rewatch</button><button class="go" id="cs_fw" type="button" ${seen?'':'hidden'}>Forward <kbd>Space</kbd></button></div></div>`,'wide');
+    if(C.quiet) p.querySelector('#cs_v').muted=true;   // this clip's soundtrack is only music
     const v=p.querySelector('#cs_v'), play=p.querySelector('#cs_play'), re=p.querySelector('#cs_re'), fw=p.querySelector('#cs_fw');
     let ended=seen;
     const fin=(ok=true)=>{ if(done) return; done=true; try{ v.pause(); }catch(e){} ACTIVE_Q=null; closePanel(); music(pc); res(ok!==false); };
