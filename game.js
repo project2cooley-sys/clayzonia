@@ -226,9 +226,14 @@ const BACKSTORIES = ['First in my family to go to Clayzonia Academy','Transferre
 /* ============ STATE, SETTINGS, UI WIDGETS ============ */
 const SKEY='charterhall_civics_v1';
 const SET={voices:true,readAloud:false,rate:1,large:false,calm:false,sound:true,gfx:'auto',timers:false,camSpeed:1,invert:false,music:true,musicVol:0.5};
+let LOCK_CH=null, LOCK_ON=false;
 let STATE={profile:null,done:{},journal:{},housePts:0,book:{},runes:{},pages:{}};
-function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'null'); if(s){ Object.assign(STATE,s.state||{}); Object.assign(SET,s.set||{}); } }catch(e){} }
-function save(){ try{ localStorage.setItem(SKEY,JSON.stringify({state:STATE,set:SET})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'null'); if(s){ Object.assign(STATE,s.state||{}); Object.assign(SET,s.set||{}); } else if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) SET.calm=true; }catch(e){} }
+function save(){ try{ localStorage.setItem(SKEY,JSON.stringify({state:STATE,set:SET})); keepSave(); }catch(e){} }
+/* chapter-code mode: each chapter keeps its own save on this computer, so closing the page does not lose work */
+const SAVES='clayzonia_saves_v1';
+function readSaves(){ try{ return JSON.parse(localStorage.getItem(SAVES)||'{}')||{}; }catch(e){ return {}; } }
+function keepSave(){ if(typeof CHAPTER_LOCK==='undefined'||!LOCK_CH||!LOCK_ON||!STATE.profile||!STATE.profile.name) return; const S=readSaves(), {_prev,...st}=STATE; S[LOCK_CH.n]={at:Date.now(),state:st}; localStorage.setItem(SAVES,JSON.stringify(S)); }
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const strip=s=>String(s).replace(/<[^>]+>/g,'');
@@ -261,6 +266,10 @@ function sfx(kind){
 function speak(text){ try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(strip(text).replace(/·/g,',')); u.rate=SET.rate; speechSynthesis.speak(u);}catch(e){} }
 function hush(){ try{ speechSynthesis.cancel(); }catch(e){} }
 function autoSpeak(t){ if(SET.readAloud) speak(t); }
+/* read-aloud helpers: speakNext waits its turn instead of cutting off what is being read; speakAfterLine waits for a recorded line to end */
+function speakNext(text){ if(!SET.readAloud) return; try{ const u=new SpeechSynthesisUtterance(strip(text).replace(/·/g,',')); u.rate=SET.rate; speechSynthesis.speak(u); }catch(e){} }
+function speakAfterLine(text){ if(!SET.readAloud) return; const a=VOL; if(!a){ speakNext(text); return; } a.addEventListener('ended',()=>{ if(VOL===a) speakNext(text); },{once:true}); }
+function optText(opts){ return opts.map((o,n)=>`Option ${n+1}: ${o}.`).join(' '); }
 /* character voices: each recorded line is a file in vo/, named by a hash of its text (the player's name is left out of the recording) */
 const VO_MAN={"1193r3n":1,"11ogzbu":1,"12jl14a":1,"12kb82s":1,"13n1sgm":1,"13ugcvh":1,"13ztsys":1,"14y8u1z":1,"15aw6pz":1,"15jn3g2":1,"161e8o8":1,"16gbba1":1,"16hdeg8":1,"16opw21":1,"16pyshu":1,"181j1af":1,"18dtdiv":1,"18rhg41":1,"195ujdz":1,"1aczkpo":1,"1asm0c0":1,"1bulu5x":1,"1ccwvdf":1,"1cw28ey":1,"1cxeb1i":1,"1d7bvo4":1,"1dlz4a8":1,"1edmfop":1,"1enmw81":1,"1fhqvvc":1,"1flaj8i":1,"1fojfve":1,"1foxazt":1,"1fw3pux":1,"1gnlqd5":1,"1gqa1w1":1,"1gqk5lg":1,"1gskpuw":1,"1h51nzh":1,"1hb2dk":1,"1hepi43":1,"1httypi":1,"1i74ao7":1,"1in5jea":1,"1k9f6cu":1,"1kb7hob":1,"1kbpnyu":1,"1kck4lx":1,"1kcw9rc":1,"1kfhqc1":1,"1krpopd":1,"1ksjuhp":1,"1l3n6zw":1,"1lrhtyv":1,"1mi9bxm":1,"1n72fox":1,"1non5nr":1,"1o5vuhm":1,"1ofeedf":1,"1omxm53":1,"1os7ehc":1,"1p6qo66":1,"1pa5pes":1,"1pq97oc":1,"1q1wkl8":1,"1q2wd4d":1,"1q8nz19":1,"1q94x7j":1,"1qglfhz":1,"1qwgvbt":1,"1rcjcq3":1,"1rgkj7f":1,"1rnxubh":1,"1sfim0z":1,"1tin5lw":1,"1tq7y2y":1,"1tuzhef":1,"1udnuhg":1,"1wqtng4":1,"1wsmp1n":1,"1xda7yo":1,"1xipyxy":1,"1xnymfp":1,"1xp2x3a":1,"1xpe8kz":1,"1xt23e5":1,"1xxizlz":1,"1yy0v6x":1,"24wz0h":1,"25nv4n":1,"278yxw":1,"2fvsax":1,"2wy0uu":1,"3j39ic":1,"3z2lhz":1,"47ykip":1,"484fvf":1,"5bko1s":1,"5eanyq":1,"5lrhds":1,"66o045":1,"6botvp":1,"6hacho":1,"6u51g8":1,"6x5vm2":1,"7gitfv":1,"7h85u":1,"7spbp8":1,"859tzi":1,"8pxibj":1,"8u4d6y":1,"8wdy77":1,"9dmdjb":1,"9ewbne":1,"9qq6m6":1,"9tf0ii":1,"9z63oy":1,"a36z2e":1,"a6fip7":1,"acblxe":1,"ak51ld":1,"b8oe93":1,"bkow0z":1,"btzfms":1,"cohtm9":1,"cra3r2":1,"csmu5i":1,"d4gmo4":1,"dwt32":1,"e911bs":1,"ea748j":1,"ec63ja":1,"ev4cvh":1,"eyv2gm":1,"f7awjf":1,"fnduuq":1,"g13g7v":1,"g8qm2t":1,"ggkvj2":1,"gi0ufu":1,"gkbpbu":1,"gl6kgl":1,"gpl7o2":1,"h5ye6f":1,"h70pem":1,"hlhe47":1,"hyvo9k":1,"j38gnt":1,"jbyam8":1,"jpabo8":1,"jqu2ie":1,"jsbhhj":1,"jx56f8":1,"k0eol7":1,"k53n12":1,"lusw4k":1,"m26957":1,"m3cbhs":1,"mdbhbh":1,"mkohe4":1,"n9khx0":1,"ntjhig":1,"oir4qg":1,"ok6jmq":1,"oncanh":1,"orfwc2":1,"pd68gn":1,"ps040j":1,"pwoyok":1,"qiq7ia":1,"qty6a6":1,"qyrhao":1,"ryoi62":1,"tp6xhd":1,"u2foij":1,"uh2zn6":1,"ujspv8":1,"uxscbx":1,"vmhpca":1,"vqav9e":1,"w04p2v":1,"w1f5ig":1,"w7kwk0":1,"wi0rrw":1,"wvgkkl":1,"xanxf1":1,"xdmjai":1,"xz5y5f":1,"ybd54g":1,"yhsje0":1,"ypkz32":1,"yqem2s":1,"yrdmk9":1,"yrufym":1,"z8lr9m":1,"zfj1qu":1,"zxo2v9":1,"se3sbk":1,"nmh4wg":1,"ohs7wy":1,"1mypa7b":1,"1fv6d7p":1,"nz4xpi":1,"19ch3jy":1,"ty25da":1,"e35h9":1,"11s53gq":1,"8umc0f":1,"2xnlty":1,"8s2d26":1,"19ecyqa":1,"bqaf83":1,"1ketoph":1,"13fxoup":1,"3jmp9e":1,"z1jkm0":1,"zzjhx9":1,"bc7uti":1,"2xjwy2":1,"11fia4m":1,"a9306h":1,"6235q6":1,"1fwg9rf":1,"1nvxwa9":1,"1qeu1n":1,"1rjsp6m":1,"1qg1d5r":1,"bx8f5l":1,"19o7w61":1,"1u2fb9y":1,"d0du0p":1,"1u91ebu":1,"f7se0j":1,"1ygzrnt":1,"4vi94q":1,"16roorn":1,"hpn7w8":1,"hjpj34":1,"15k5wmd":1,"v1s64q":1,"1qf8cyh":1,"1josqec":1,"52hvi":1,"1ky4y02":1,"zq0nnm":1,"17o61mb":1,"96cd16":1,"9ads0m":1,"1wm0mf8":1,"b4ibm8":1,"bksedu":1,"1qe87o6":1,"4h8sn4":1,"160j8h0":1,"yf3tiy":1,"1c1ncts":1,"1cui406":1,"4v4pnb":1,"63fdyj":1,"puwn7q":1,"rv5upd":1,"8dx5rm":1,"t18jgu":1,"19wh6ql":1,"69bsnz":1,"1nmmr4n":1,"12c39":1,"1aagxwh":1,"lbmyi6":1,"r1y6yh":1,"1qywtuw":1,"1eb05v4":1,"140w7kv":1,"1fcefz4":1,"1nf9xd7":1,"8kr2r6":1,"w3mick":1,"1j45rra":1,"1mxf9hw":1,"1hlgmwy":1,"1j5jh7y":1,"11502ta":1,"1y00iy":1,"zhqjy":1,"nnq3as":1,"mi18b3":1,"agw6jq":1,"a7u6x8":1,"ay5ylf":1,"tbd6j4":1,"15qjtw7":1,"1m76vj7":1,"36ijbs":1,"1hs0yfh":1,"c09rot":1,"hhakfp":1,"1i9uvhg":1,"oi6vow":1,"11ol87e":1,"1hez3h5":1,"1y194nm":1,"ibl9bz":1,"cpj46f":1,"fu1oh7":1,"nu8rd8":1,"p9zfwp":1,"75v168":1,"1v1zytp":1,"zbzl12":1,"jbmc4f":1,"mks7zn":1,"ibbeee":1,"1hpd8iw":1,"12l40km":1,"4i65d5":1,"1x1zosu":1,"146jhqz":1,"ph0pku":1,"9i4a00":1,"v96gqe":1,"pdd4mz":1,"j1col9":1,"15bw2io":1,"1cimou4":1,"qo4m4":1,"yrwt91":1,"1qfh2v7":1,"u9vbnr":1,"186b7jt":1,"43vjta":1,"1n2c0xn":1,"1a7g3dw":1,"1cnlew1":1,"2k13oe":1,"1dw4uls":1,"tmltoz":1,"12m7nin":1,"18i9eoj":1,"jslo7v":1,"oxk24w":1,"b3btwd":1,"4m7j84":1,"1rxo0yr":1,"1thr2bp":1,"1criuy6":1,"192brd":1,"1ub0xro":1,"1kragfh":1,"1mgyfg1":1,"o2z82m":1,"xhbue7":1,"179ggiu":1,"1yw1re0":1,"n0my3e":1,"1edlk84":1,"k7cwik":1,"1f2upd9":1,"13fqnoz":1,"1nfx5se":1,"13hoqwb":1,"v4f1dz":1,"1b9b7k8":1,"1h968xa":1,"8lqb36":1,"1uaj3s3":1,"1rb2znk":1,"17tkh3u":1,"e9hpgz":1,"tibyd5":1,"1xde9a0":1,"ml0z9t":1,"7z26ds":1,"1tvz1lr":1,"1eru6xx":1,"1pws63s":1,"iaw00a":1,"1f4yw5p":1,"8s0anb":1,"168163f":1,"cbix16":1,"56uq1d":1,"1qkiu2q":1,"5rvwdh":1,"1ah5pk1":1,"jf7vk9":1,"1y1efhq":1,"1temuwb":1,"yrh9wt":1,"dz8njz":1,"1jgurbn":1,"1u986j2":1,"y9q3xu":1,"190t2t6":1,"p88xb5":1,"jb6svm":1,"1p3mnbu":1,"7dpyv3":1,"1yumzxb":1,"es88g2":1,"1bveyk0":1,"kek48p":1,"cm78sd":1,"hxrpd7":1,"1o07ha6":1,"1laxo70":1,"xxdab1":1,"p7i9sl":1,"1owg7op":1,"9y20p7":1,"7swsep":1,"1izr0b5":1,"ee9k6o":1,"k8vrlk":1,"1pwh5at":1,"3bqh9b":1,"1pi7mt7":1,"xhpsn":1,"1l5qj8k":1,"1quyna9":1,"77jepn":1,"eext7t":1,"aj0fmo":1,"do1ydj":1,"ic2nku":1,"13ihzy1":1,"of2zep":1,"etc0qc":1,"1uqm0s8":1,"gunkul":1,"1ck4a8o":1,"xtbdb2":1,"7mfbvj":1,"md45yu":1,"x3lo1y":1,"1gw7cjr":1,"1p12dzb":1,"d91lo0":1,"1fn2vmu":1,"w7uwmd":1,"6es64y":1,"r3w7qc":1,"1n8o5wc":1,"1jfwdua":1,"v34473":1,"1ewz4ks":1,"xh390a":1,"cg2f1x":1,"1uzrj7h":1,"1n72vnz":1,"16s12n2":1,"17p996z":1,"1hxyeq6":1,"aslvtq":1,"ct7fn4":1,"1ncft0p":1,"ngfen":1,"1rwv0h4":1,"1i5j7fz":1,"rjqgij":1,"berrwz":1,"8wkkv7":1,"1pwkzq5":1,"obgzfu":1,"2uzxjv":1,"1vg5dsd":1,"xubf91":1,"7xlzde":1,"weprx5":1,"j2euz7":1,"17wfu1j":1,"7aflzd":1,"a0uted":1,"umbeab":1,"1p6bq0s":1,"1r1jpn3":1,"rzhj2u":1,"6pi8kd":1,"bqj0mk":1,"10rp994":1,"1nvoem":1,"i91wef":1,"1jc70gb":1,"14axpqz":1,"802tci":1,"18utbpx":1,"jyk6km":1,"i527wg":1,"s7ia16":1,"keftll":1,"10xs6hh":1,"1r8xdcg":1};
 let VOL=null;
@@ -305,22 +314,22 @@ function renderQ(host, q, opts={}){
     host.innerHTML=`<div class="q"><div class="qhead"><p class="qtext">${q.q}</p>${spkBtn(q.q+' '+order.map((i,n)=>`Option ${n+1}: ${q.o[i]}.`).join(' '))}</div>
       <div class="opts">${order.map((i,n)=>`<button class="opt" data-i="${i}"><kbd>${n+1}</kbd><span>${q.o[i]}</span></button>`).join('')}</div>
       <div class="qfoot"><button class="ghost hintb" type="button">Hint <kbd>H</kbd></button><div class="fb" aria-live="polite"></div></div></div>`;
-    const fb=host.querySelector('.fb');
+    const fb=host.querySelector('.fb'); (opts.queue?speakNext:autoSpeak)(q.q+' '+optText(order.map(i=>q.o[i])));
     const pick=i=>{ if(done) return; const b=host.querySelector(`.opt[data-i="${i}"]`); if(!b||b.disabled) return; tries++;
       if(ok(i)){ done=true; b.classList.add('right'); sfx('ok'); host.querySelectorAll('.opt').forEach(x=>x.disabled=true);
-        fb.innerHTML=`<p><b>${tries===1?'Exactly.':'There it is.'}</b> ${q.why||''}</p><button class="go" type="button">Continue <kbd>Space</kbd></button>`; autoSpeak(q.why||'');
+        fb.innerHTML=`<p><b>${tries===1?'Exactly.':'There it is.'}</b> ${q.why||''} ${q.why?spkBtn(q.why):''}</p><button class="go" type="button">Continue <kbd>Space</kbd></button>`; autoSpeak((tries===1?'Exactly. ':'There it is. ')+(q.why||''));
         if(!opts.unscored) scoreQ(tries,q);
         const go=fb.querySelector('.go'); go.focus({preventScroll:true}); ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res(tries);}}; go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont();
       } else { b.classList.add('wrong'); b.disabled=true; sfx('no');
         if(tries>=2){ // reveal
           done=true; host.querySelectorAll('.opt').forEach(x=>{ x.disabled=true; if(ok(+x.dataset.i)) x.classList.add('right','reveal'); });
-          fb.innerHTML=`<p><b>Here’s the answer.</b> ${q.why||''}</p><button class="go" type="button">Got it <kbd>Space</kbd></button>`; autoSpeak(q.why||'');
+          const ans=(Array.isArray(q.a)?q.a:[q.a]).map(i=>q.o[i]).join(', or '), told='Here’s the answer: '+ans+'. '+(q.why||''); fb.innerHTML=`<p><b>Here’s the answer.</b> ${q.why||''} ${spkBtn(told)}</p><button class="go" type="button">Got it <kbd>Space</kbd></button>`; autoSpeak(told);
           if(!opts.unscored) scoreQ(3,q);
           const go=fb.querySelector('.go'); go.focus({preventScroll:true}); ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res(3);}}; go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont();
-        } else { fb.innerHTML=`<p><b>Not quite.</b> ${q.hint||'Look again at the key idea, and try once more.'}</p>`; autoSpeak('Not quite. '+(q.hint||'')); }
+        } else { const h=q.hint||'Look again at the key idea, and try once more.'; fb.innerHTML=`<p><b>Not quite.</b> ${h} ${spkBtn('Not quite. '+h)}</p>`; autoSpeak('Not quite. '+h); }
       } };
     host.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
-    const hint=()=>{ if(done) return; fb.innerHTML=`<p class="hintp">${q.hint||'Cross out the answer you’re surest is wrong, then compare what’s left with the notes.'}</p>`; };
+    const hint=()=>{ if(done) return; const h=q.hint||'Cross out the answer you’re surest is wrong, then compare what’s left with the notes.'; fb.innerHTML=`<p class="hintp">${h} ${spkBtn('Hint: '+h)}</p>`; autoSpeak('Hint: '+h); };
     host.querySelector('.hintb').onclick=hint;
     ACTIVE_Q={pick:n=>{ const b=host.querySelectorAll('.opt')[n]; if(b) pick(+b.dataset.i); }, hint};
   });
@@ -342,7 +351,7 @@ async function ask(speaker, q, color, opts){ const d=dlgShow(speaker,color); con
 function choose(speaker, text, options, color){
   return new Promise(res=>{ const d=dlgShow(speaker,color); const b=d.querySelector('.body');
     b.innerHTML=`<div class="qhead"><p class="qtext">${text}</p>${spkBtn(text+' '+options.map((o,i)=>`Option ${i+1}: ${o}.`).join(' '))}</div><div class="opts">${options.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd><span>${o}</span></button>`).join('')}</div>`;
-    if(!playLine(text)) autoSpeak(text);
+    if(!playLine(text)) autoSpeak(text+' '+optText(options)); else speakAfterLine(optText(options));
     const pick=i=>{ stopLine(); ACTIVE_Q=null; res(i); };
     b.querySelectorAll('.opt').forEach(x=>x.onclick=()=>pick(+x.dataset.i));
     ACTIVE_Q={pick:n=>{ if(n<options.length) pick(n); }};
@@ -354,12 +363,12 @@ function runSort(host, round, opts={}){
   return new Promise(res=>{
     const items=shuffle(round.items.map((it,i)=>({...it,i})));
     let sel=null, left=items.length; const tries={};
-    host.innerHTML=`<div class="sort"><div class="qhead"><p class="qtext">${round.prompt}</p>${spkBtn(round.prompt)}</div>
+    host.innerHTML=`<div class="sort"><div class="qhead"><p class="qtext">${round.prompt}</p>${spkBtn(round.prompt+' Places: '+round.bins.map(b=>b.l).join('. ')+'.')}</div>
       <p class="how">Pick a card, then pick where it belongs.</p>
       <div class="tray">${items.map(it=>`<button class="card" data-i="${it.i}">${it.t}</button>`).join('')}</div>
       <div class="bins" style="--n:${round.bins.length}">${round.bins.map((b,n)=>`<button class="bin" data-b="${b.id}"><span class="bl"><kbd>${n+1}</kbd> ${b.l}</span><span class="bi"></span></button>`).join('')}</div>
       <div class="qfoot"><button class="ghost ex" type="button">Show me an example</button><div class="fb" aria-live="polite"></div></div></div>`;
-    const fb=host.querySelector('.fb');
+    const fb=host.querySelector('.fb'); speakNext(round.prompt+' Places: '+round.bins.map(b=>b.l).join('. ')+'.');
     const choose=c=>{ host.querySelectorAll('.card').forEach(x=>x.classList.remove('sel')); sel=c; if(c){ c.classList.add('sel'); autoSpeak(strip(c.innerHTML)); } };
     host.querySelectorAll('.card').forEach(c=>c.onclick=()=>choose(c));
     const place=(c,binEl,scored=true)=>{ const it=round.items[+c.dataset.i]; const k=it.i??+c.dataset.i;
@@ -367,10 +376,10 @@ function runSort(host, round, opts={}){
         c.classList.remove('sel'); c.classList.add('placed'); c.disabled=true; binEl.querySelector('.bi').appendChild(c); sfx('ok'); fb.innerHTML=`<p><b>Yes.</b> ${it.why}</p>`; autoSpeak(it.why); sel=null; left--;
         if(left===0){ fb.innerHTML+=`<button class="go" type="button">Continue <kbd>Space</kbd></button>`; const go=fb.querySelector('.go'); go.focus({preventScroll:true}); ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res();}}; go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont&&ACTIVE_Q.cont(); }
       } else { tries[k]=(tries[k]||0)+1; sfx('no'); binEl.classList.add('shake'); setTimeout(()=>binEl.classList.remove('shake'),400);
-        fb.innerHTML=`<p><b>Not there.</b> ${tries[k]>=2?'Hint: '+it.why.split(':')[0].split('.')[0]+'.':'Reread the card. What clue word points to the right place?'}</p>`; } };
-    host.querySelectorAll('.bin').forEach(b=>b.onclick=()=>{ if(sel) place(sel,b); else fb.innerHTML='<p>Pick a card first.</p>'; });
-    host.querySelector('.ex').onclick=()=>{ const c=sel||host.querySelector('.card:not(.placed)'); if(!c) return; const it=round.items[+c.dataset.i]; tries[it.i??+c.dataset.i]=9; RUN.possible+=0; place(c,host.querySelector(`.bin[data-b="${it.b}"]`),false); fb.innerHTML=`<p><b>Example:</b> “${strip(it.t)}” goes in <b>${round.bins.find(b=>b.id===it.b).l}</b>. ${it.why}</p>`+(left===0?fb.innerHTML.slice(fb.innerHTML.indexOf('<button')):''); if(left===0){ const go=fb.querySelector('.go'); if(go) go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont(); } };
-    ACTIVE_Q={pick:n=>{ const b=host.querySelectorAll('.bin')[n]; if(b) b.click(); }, hint:()=>{ if(!sel){fb.innerHTML='<p>Pick a card first, then press H.</p>';return;} const it=round.items[+sel.dataset.i]; fb.innerHTML=`<p class="hintp">Hint: think about ${it.why.split(/[:.]/)[0].toLowerCase()}.</p>`; }};
+        fb.innerHTML=`<p><b>Not there.</b> ${tries[k]>=2?'Hint: '+it.why.split(':')[0].split('.')[0]+'.':'Reread the card. What clue word points to the right place?'}</p>`; autoSpeak(strip(fb.innerHTML)); } };
+    host.querySelectorAll('.bin').forEach(b=>b.onclick=()=>{ if(sel) place(sel,b); else { fb.innerHTML='<p>Pick a card first.</p>'; autoSpeak('Pick a card first.'); } });
+    host.querySelector('.ex').onclick=()=>{ const c=sel||host.querySelector('.card:not(.placed)'); if(!c) return; const it=round.items[+c.dataset.i]; tries[it.i??+c.dataset.i]=9; RUN.possible+=0; place(c,host.querySelector(`.bin[data-b="${it.b}"]`),false); autoSpeak(`Example: ${strip(it.t)} goes in ${round.bins.find(b=>b.id===it.b).l}. ${it.why}`); fb.innerHTML=`<p><b>Example:</b> “${strip(it.t)}” goes in <b>${round.bins.find(b=>b.id===it.b).l}</b>. ${it.why}</p>`+(left===0?fb.innerHTML.slice(fb.innerHTML.indexOf('<button')):''); if(left===0){ const go=fb.querySelector('.go'); if(go) go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont(); } };
+    ACTIVE_Q={pick:n=>{ const b=host.querySelectorAll('.bin')[n]; if(b) b.click(); }, hint:()=>{ if(!sel){fb.innerHTML='<p>Pick a card first, then press H.</p>';return;} const it=round.items[+sel.dataset.i]; fb.innerHTML=`<p class="hintp">Hint: think about ${it.why.split(/[:.]/)[0].toLowerCase()}.</p>`; autoSpeak(strip(fb.innerHTML)); }};
   });
 }
 
@@ -379,12 +388,12 @@ function runOrder(host, o, onWrong){
   return new Promise(res=>{
     const items=shuffle(o.items.map((t,i)=>({t,i}))); let next=0;
     host.innerHTML=`<div class="order"><div class="qhead"><p class="qtext">${o.q}</p>${spkBtn(o.q)}</div><ol class="built"></ol><div class="tray">${items.map(it=>`<button class="card" data-i="${it.i}">${it.t}</button>`).join('')}</div><div class="fb" aria-live="polite"></div></div>`;
-    const fb=host.querySelector('.fb'), built=host.querySelector('.built');
+    const fb=host.querySelector('.fb'), built=host.querySelector('.built'); autoSpeak(o.q+' Cards: '+items.map(it=>it.t).join('. ')+'.');
     host.querySelectorAll('.card').forEach(c=>c.onclick=()=>{ const i=+c.dataset.i;
-      if(i===next){ next++; c.disabled=true; c.classList.add('placed'); const li=document.createElement('li'); li.textContent=o.items[i]; built.appendChild(li); sfx('ok'); fb.innerHTML='';
+      if(i===next){ next++; c.disabled=true; c.classList.add('placed'); const li=document.createElement('li'); li.textContent=o.items[i]; built.appendChild(li); sfx('ok'); fb.innerHTML=''; autoSpeak('Yes. '+o.items[i]);
         if(next===o.items.length){ fb.innerHTML=`<p><b>The argument holds.</b> Rights → government protects them by consent → the king broke the contract → the people may alter or abolish it.</p><button class="go" type="button">Continue <kbd>Space</kbd></button>`; const go=fb.querySelector('.go'); ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res();}}; go.onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont&&ACTIVE_Q.cont(); }
-      } else { sfx('no'); c.classList.add('shake'); setTimeout(()=>c.classList.remove('shake'),400); fb.innerHTML=`<p><b>Not yet.</b> Which step has to come ${next===0?'first: what do people have before any government exists?':'next, building on the last one?'}</p>`; onWrong&&onWrong(); } });
-    ACTIVE_Q={pick:n=>{ const b=[...host.querySelectorAll('.card:not(.placed)')][n]; if(b) b.click(); }, hint:()=>{ fb.innerHTML=`<p class="hintp">Hint: ${o.hint||'Start with rights, end with independence.'}</p>`; }};
+      } else { sfx('no'); c.classList.add('shake'); setTimeout(()=>c.classList.remove('shake'),400); fb.innerHTML=`<p><b>Not yet.</b> Which step has to come ${next===0?'first: what do people have before any government exists?':'next, building on the last one?'}</p>`; autoSpeak(strip(fb.innerHTML)); onWrong&&onWrong(); } });
+    ACTIVE_Q={pick:n=>{ const b=[...host.querySelectorAll('.card:not(.placed)')][n]; if(b) b.click(); }, hint:()=>{ fb.innerHTML=`<p class="hintp">Hint: ${o.hint||'Start with rights, end with independence.'}</p>`; autoSpeak(strip(fb.innerHTML)); }};
   });
 }
 
@@ -1854,7 +1863,7 @@ BUILD.campus = function(){
   { const ft=tex(cnv(380,200,(c,w,h)=>drawNRFlag(c,w,h)),false);
     const fm=new T.MeshLambertMaterial({map:ft,side:T.DoubleSide});
     const mk=(x,y,z,w,h)=>{ const g=new T.PlaneGeometry(w,h,12,6); g.translate(w/2,0,0); const m=add(R,new T.Mesh(g,fm),x,y,z); const base=g.attributes.position.array.slice();
-      E.onTick.push((dt,t)=>{ const a=g.attributes.position; for(let i=0;i<a.count;i++){ const px=base[i*3]; a.array[i*3+2]=Math.sin(px*1.6-t*5)*0.25*px/w+Math.sin(base[i*3+1]*2+t*3)*0.04*px; } a.needsUpdate=true; }); };
+      E.onTick.push((dt,t)=>{ const a=g.attributes.position; for(let i=0;i<a.count;i++){ const px=base[i*3]; if(SET.calm) t=0.6; a.array[i*3+2]=Math.sin(px*1.6-t*5)*0.25*px/w+Math.sin(base[i*3+1]*2+t*3)*0.04*px; } a.needsUpdate=true; }); };
     mk(0.15,14.8,12,3.8,2); mk(-48.9,44.6,10,2.6,1.4); }
 
   /* Executive Tower */
@@ -1906,7 +1915,7 @@ BUILD.campus = function(){
     cyl(g,0.9,1.1,17,mat('#8f3d2a'),9,8.5,-4,12); cyl(g,1.2,1.2,0.6,DARK,9,17.2,-4,12);
     const MM=mat('#c9452f'), MW=mat('#f2f2f0'); for(let i=0;i<8;i++) box(g,0.35,3,0.35,i%2?MW:MM,-8,8.5+i*3,-3);
     for(let i=0;i<8;i++) box(g,2.2,0.08,0.08,IRON,-8,8.5+i*3,-3).rotation.y=i*0.6;
-    const blink=new T.MeshBasicMaterial({color:'#ff3b2a'}); add(R,new T.Mesh(new T.SphereGeometry(0.35,10,8),blink),-44,31.2,47); E.onTick.push((dt,t)=>{ blink.color.set(Math.sin(t*3)>0.2?'#ff3b2a':'#5a1a14'); });
+    const blink=new T.MeshBasicMaterial({color:'#ff3b2a'}); add(R,new T.Mesh(new T.SphereGeometry(0.35,10,8),blink),-44,31.2,47); E.onTick.push((dt,t)=>{ blink.color.set(SET.calm||Math.sin(t*3)>0.2?'#ff3b2a':'#5a1a14'); });
     sign(g,words([{t:'PRESSROOM',s:0.5,y:0.55,f:'Arial'}],512,96,{bg:'#1F2933',fg:'#ffffff'}),8,1.5,0,8.3,7.05);
     avoid(-50,40,-22,60); col(-48.2,42.8,-23.8,57.2); }
 
@@ -2045,11 +2054,11 @@ BUILD.train = function(){
     for(let i=0;i<22;i++){ const k=kinds[i%kinds.length], far=k.startsWith('mountain'); const side=i%2?1:-1;
       const m=prop(k,-60+i*5.5,-1.2,side*(far?34:9+Math.random()*9),{s:far?16:4+Math.random()*2,ry:Math.random()*6,parent:SC,tint:'#323c55'}); if(m) S.scenery.push(m);
       if(k.startsWith('building')){ const w=sph(0.25,M('#ffcf6b',{basic:1}),m,0,0.35,0.3,6); w.scale.setScalar(1/m.scale.x); } }
-    E.onTick.push(dt=>{ if(S.stopped) return; for(const m of S.scenery){ m.position.x-=dt*16; if(m.position.x<-62) m.position.x+=121; } });
+    E.onTick.push(dt=>{ if(S.stopped) return; for(const m of S.scenery){ m.position.x-=dt*(SET.calm?6:16); if(m.position.x<-62) m.position.x+=121; } });
   }
   // passing lights outside
   const lights=[]; for(let i=0;i<10;i++){ const b=sph(0.15,M('#ffd27a',{basic:1}),E.root,Math.random()*80-40,1.2+Math.random()*2,(Math.random()<.5?-1:1)*(6+Math.random()*10),6); lights.push(b); }
-  E.onTick.push((dt,t)=>{ rain.offset.y-=dt*1.6; rain.offset.x+=dt*0.05; for(const b of lights){ b.position.x-=dt*22; if(b.position.x<-45) b.position.x=45; }
+  E.onTick.push((dt,t)=>{ const q=SET.calm?0.3:1; rain.offset.y-=dt*1.6*q; rain.offset.x+=dt*0.05*q; for(const b of lights){ b.position.x-=dt*22*q; if(b.position.x<-45) b.position.x=45; }
     if(!SET.calm && !S.stopped){ car.rotation.z=Math.sin(t*1.7)*0.004; car.position.y=Math.abs(Math.sin(t*9))*0.006; } });
 };
 function trainLights(on){ const S=E.sc; S.pl1.intensity=S.pl2.intensity=on?0.9:0; E.hemi.intensity=on?0.75:0.07; S.lamps.forEach(l=>l.material.color.set(on?'#ffe2a0':'#1a1410')); }
@@ -2179,7 +2188,7 @@ BUILD.cloister = function(o={}){
   const jets=[]; for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const j=cyl(0.04,0.07,0.8,M('#bfe3f5',{op:0.7}),null,Math.cos(a)*0.55,2.1,Math.sin(a)*0.55,6); j.rotation.z=Math.cos(a)*0.5; j.rotation.x=-Math.sin(a)*0.5; j.visible=false; jets.push(j); }
   const decl=box(2.4,1.6,0.12,M('#ffffff',{map:textTex([{t:'IN CONGRESS, JULY 4, 1776',f:'bold 24px Georgia',lh:32},{t:'We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights, that among these are Life, Liberty and the pursuit of Happiness. — That to secure these rights, Governments are instituted among Men, deriving their just powers from the consent of the governed…',f:'italic 21px Georgia',lh:27}],{bg:'#e9dcc0',w:512,h:360,border:'#b49c6e'})}),null,0,1.1,2.6); decl.rotation.x=-0.25; decl.material=decl.material.clone(); decl.material.color.set('#6c7a52');
   S.fountain={water,jets,decl,running:false};
-  E.onTick.push((dt,t)=>{ const F=S.fountain; if(F.running){ F.water.visible=true; jets.forEach((j,i)=>{j.visible=true; j.scale.y=0.9+Math.sin(t*6+i)*0.1;}); F.decl.material.color.lerp(new THREE.Color('#ffffff'),Math.min(1,dt*1.5)); } });
+  E.onTick.push((dt,t)=>{ const F=S.fountain; if(F.running){ F.water.visible=true; jets.forEach((j,i)=>{j.visible=true; j.scale.y=0.9+(SET.calm?0:Math.sin(t*6+i)*0.1);}); F.decl.material.color.lerp(new THREE.Color('#ffffff'),Math.min(1,dt*1.5)); } });
   // statues on plinths
   S.statues={};
   const defs=[['hobbes','Hobbes',-8.5,-8.5],['locke','Locke',8.5,-8.5],['rousseau','Rousseau',-8.5,8.5],['montesquieu','Montesquieu',8.5,8.5]];
@@ -2198,7 +2207,7 @@ BUILD.cloister = function(o={}){
     const prop=new THREE.Group(); prop.position.set(x,0,z); E.root.add(prop);
     S.statues[id]={st,glow,blank,prop,x,z,name,awake:false};
   }
-  E.onTick.push((dt,t)=>{ for(const k in S.statues){ const s=S.statues[k]; if(s.prop.userData.spin) s.prop.rotation.y+=dt*s.prop.userData.spin;  } });
+  E.onTick.push((dt,t)=>{ for(const k in S.statues){ const s=S.statues[k]; if(s.prop.userData.spin&&!SET.calm) s.prop.rotation.y+=dt*s.prop.userData.spin;  } });
   // three gates
   S.gates=[];
   [[34,'Magna Carta','#9e1b32'],[28,'Petition of Right','#1f3f8f'],[22,'English Bill of Rights','#2d7a4d']].forEach(([z,name,c],i)=>{
@@ -2277,7 +2286,7 @@ function landscape(ST,emb=false){
   if(emb) return;
   const CL=new THREE.Group(); E.root.add(CL);
   for(let i=0;i<9;i++) prop(i%2?'cloud_big':'cloud_small',rnd(-90,90),rnd(32,46),rnd(-90,60),{s:rnd(5,8),parent:CL});
-  E.onTick.push(dt=>{ for(const c of CL.children){ c.position.x+=dt*1.2; if(c.position.x>100) c.position.x=-100; } });
+  E.onTick.push(dt=>{ for(const c of CL.children){ c.position.x+=SET.calm?0:dt*1.2; if(c.position.x>100) c.position.x=-100; } });
 }
 
 BUILD.station = function(){
@@ -2371,7 +2380,7 @@ function charterPage(x,z,onGet){
   box(0.5,0.75,0.5,M('#6b4a2e'),g,0,0.375,0); const p=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.55),M('#f3e6c4',{ds:1})); p.rotation.x=-1.2; p.position.y=0.8; g.add(p);
   const halo=new THREE.Mesh(new THREE.RingGeometry(0.5,0.62,24),M('#ffd36b',{basic:1,op:0.5,ds:1})); halo.rotation.x=-Math.PI/2; halo.position.y=0.03; g.add(halo);
   let got=false;
-  E.onTick.push((dt,t)=>{ if(got) return; halo.scale.setScalar(1+Math.sin(t*3)*0.08); if(Math.hypot(E.pos.x-x,E.pos.z-z)<1.1){ got=true; g.visible=false; onGet(); } });
+  E.onTick.push((dt,t)=>{ if(got) return; halo.scale.setScalar(1+(SET.calm?0:Math.sin(t*3)*0.08)); if(Math.hypot(E.pos.x-x,E.pos.z-z)<1.1){ got=true; g.visible=false; onGet(); } });
 }
 
 /* ============ ASSETS: Kenney / KayKit / Quaternius models, decoded from the embedded bundle ============ */
@@ -2709,7 +2718,7 @@ function makePortraits(){
   return PORTRAITS;
 }
 function enroll(){
-  leaveHub();
+  leaveHub(); LOCK_ON=false;
   const tmp={name:'',period:'',char:null,path:'solo',role:'Navigator',members:''};
   if(E.ok){ loadScene('greathall',[0,-15,0]); E.player.visible=false; E.camYaw=0; E.camDist=3.4; E.camPitch=0.12; E.locked=true; }
   const pics=makePortraits();
@@ -2746,7 +2755,7 @@ function enroll(){
     const miss=[!tmp.name&&'type your name',!tmp.period&&'choose your class period',tmp.char===null&&'pick a character'].filter(Boolean);
     if(miss.length){ const er=$('#e_err'); er.hidden=false; er.textContent='Please '+miss.join(', ')+'.'; return; }
     const c=CHARACTERS[tmp.char];
-    STATE={profile:{name:tmp.name,period:tmp.period,path:tmp.path,role:tmp.role,members:tmp.members,char:tmp.char,charName:c.name,hood:c.hood,back:c.back,...c.look,house:null},done:{},journal:{},housePts:0,book:{},runes:{},pages:{}}; save();
+    STATE={profile:{name:tmp.name,period:tmp.period,path:tmp.path,role:tmp.role,members:tmp.members,char:tmp.char,charName:c.name,hood:c.hood,back:c.back,...c.look,house:null},done:{},journal:{},housePts:0,book:{},runes:{},pages:{}}; LOCK_ON=true; save();
     if(LOCK){ lockStart(); return; }
     runLevel(LEVELS[0]);
   };
@@ -2794,7 +2803,7 @@ function music(cue){
   go();
 }
 function sting(cue){ if(!SET.music||!MUSIC[cue]) return; BGM.duck=performance.now()+4500; const a=new Audio(MUSIC[cue]); a.volume=Math.min(1,(SET.musicVol??0.5)*1.5*(SET.calm?0.6:1)); a.play().catch(()=>{}); }
-setInterval(()=>{ const a=BGM.a; if(!a||a.paused) return; let speaking=!!(typeof VO!=='undefined'&&VO&&!VO.paused); try{ speaking=speaking||speechSynthesis.speaking; }catch(e){}
+setInterval(()=>{ const a=BGM.a; if(!a||a.paused) return; let speaking=!!(typeof VO!=='undefined'&&VO&&!VO.paused)||!!(VOL&&!VOL.paused); try{ speaking=speaking||speechSynthesis.speaking; }catch(e){}
   const want=bgmVol()*(MGAIN[BGM.cue]||1)*(speaking?0.35:1)*((BGM.duck||0)>performance.now()?0.25:1); a.volume=Math.max(0,Math.min(1,a.volume+(want-a.volume)*0.25)); },100);
 
 /* ---------- CAMPUS HUB: walk between lessons ---------- */
@@ -3343,6 +3352,7 @@ function arDraw(t){
   c.drawImage(arScene(s),0,0);
   const ent=arEase((t-B.t0)/650);
   let ex=690+(1-ent)*360; const ey=225;
+  if(calm){ B.hit=0; B.shake=0; B.cam=0; B.sparks.length=0; B.fx=B.fx.filter(f=>f.type!=='slash'&&f.type!=='lunge'); }
   const lk=B.fx.find(f=>f.type==='lunge'); if(lk){ const k=(t-lk.t0)/450; if(k>1) B.fx=B.fx.filter(f=>f!==lk); else ex-=Math.sin(k*Math.PI)*230; }
   let sx=0; if(B.shake>0&&!calm){ sx=(B.shake%2?1:-1)*B.shake*0.7; B.shake--; }
   const size=s.tier==='boss'?128:s.tier==='mini'?118:104, foe={coat:s.foe.coat,vest:'#d8c08a',hat:s.tier!=='mini',skin:s.id==='NY'?'#e8c4a4':'#e3bf9c',hair:'#e6e2d8',tag:s.id,ph:2};
@@ -3382,7 +3392,7 @@ function arAsk(){
   B.opts.forEach((o,k)=>{ const b=document.createElement('button'); b.type='button'; b.innerHTML=`<b>${k+1}</b><span>${o}</span>`; b.style.animationDelay=(k*70)+'ms'; b.onclick=()=>arAnswer(k); box.appendChild(b); });
   AR.el.querySelector('#ar_left').textContent=`Question ${B.i+1} of ${B.s.qs.length} · ${B.first?'your first answer counts':'practice round: your first answers are already recorded'}`;
   AR.el.querySelector('#ar_hints').textContent=B.hints;
-  autoSpeak(q[1]);
+  autoSpeak(q[1]+' '+optText(B.opts));
 }
 function arHint(){ const B=AR.B; if(!B||B.state!=='ask') return; if(B.hints<=0){ toast(B.allies.length?'No ally hints left in this convention.':'Win more states to recruit Publius’s writers as allies.',2500); return; }
   const btns=[...AR.el.querySelectorAll('#ar_opts button')]; const wrong=btns.filter((b,k)=>B.opts[k]!==B.q[2]&&!b.classList.contains('gone')); if(wrong.length<=1){ toast('Only one wrong answer is left!',2000); return; }
@@ -3680,7 +3690,7 @@ BUILD.mall = function(){
     for(const z of [-40,40]){ B(0.35,16,0.35,L('#c9c4b8'),-204,8,z);
       const fw=7.6, fh=4, g=new THREE.PlaneGeometry(fw,fh,14,6); g.translate(fw/2,0,0); const m=new THREE.Mesh(g,fm); m.position.set(-204,13.6,z); m.rotation.y=z<0?Math.PI/2:-Math.PI/2; R.add(m);
       const base=g.attributes.position.array.slice();
-      E.onTick.push((dt,t)=>{ const a=g.attributes.position; for(let i=0;i<a.count;i++){ const px=base[i*3]; a.array[i*3+2]=Math.sin(px*1.3-t*4.5+z)*0.32*px/fw+Math.sin(base[i*3+1]*2+t*3)*0.05*px; } a.needsUpdate=true; }); } } const pod=B(1.2,1.3,1.6,L('#5a3a22'),-207,3.05,-2);
+      E.onTick.push((dt,t)=>{ const a=g.attributes.position; for(let i=0;i<a.count;i++){ const px=base[i*3]; if(SET.calm) t=0.6; a.array[i*3+2]=Math.sin(px*1.3-t*4.5+z)*0.32*px/fw+Math.sin(base[i*3+1]*2+t*3)*0.05*px; } a.needsUpdate=true; }); } } const pod=B(1.2,1.3,1.6,L('#5a3a22'),-207,3.05,-2);
   try{ const pres=makeChar({cast:'reynolds'}); pres.position.set(-208,2.4,2.2); pres.rotation.y=Math.PI/2; R.add(pres); }catch(e){}
   const spot=new THREE.PointLight('#fff1d8',1.4,40); spot.position.set(-196,12,0); R.add(spot);
   // the crowd: two million people, as far as the eye can see, many holding up lights
@@ -3699,7 +3709,7 @@ BUILD.mall = function(){
   cineStars(500); cineMoon(new THREE.Vector3(-0.5,0.55,-0.7),400,18);
   // fireworks
   const bursts=[]; const cols=['#ff4a4a','#ffffff','#5a8cff','#ffd04a'];
-  E.onTick.push((dt,t)=>{ rl.visible=Math.sin(t*3)>0; if(Math.random()<dt*0.9){ const N=90, g=new THREE.BufferGeometry(), pos=new Float32Array(N*3), vel=[]; const o=new THREE.Vector3(-120-Math.random()*120,70+Math.random()*40,-60+Math.random()*120);
+  E.onTick.push((dt,t)=>{ rl.visible=SET.calm||Math.sin(t*3)>0; if(!SET.calm&&Math.random()<dt*0.9){ const N=90, g=new THREE.BufferGeometry(), pos=new Float32Array(N*3), vel=[]; const o=new THREE.Vector3(-120-Math.random()*120,70+Math.random()*40,-60+Math.random()*120);
       for(let i=0;i<N;i++){ const v=new THREE.Vector3(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).normalize().multiplyScalar(14+Math.random()*6); vel.push(v); pos.set([o.x,o.y,o.z],i*3); }
       g.setAttribute('position',new THREE.BufferAttribute(pos,3)); const p=new THREE.Points(g,new THREE.PointsMaterial({color:cols[Math.floor(Math.random()*4)],size:3,sizeAttenuation:false,transparent:true,fog:false})); R.add(p); bursts.push({p,vel,o,age:0}); }
     for(let i=bursts.length-1;i>=0;i--){ const b=bursts[i]; b.age+=dt; const a=b.p.geometry.attributes.position; for(let j=0;j<b.vel.length;j++){ a.array[j*3]=b.o.x+b.vel[j].x*b.age; a.array[j*3+1]=b.o.y+b.vel[j].y*b.age-4*b.age*b.age; a.array[j*3+2]=b.o.z+b.vel[j].z*b.age; } a.needsUpdate=true;
@@ -3811,19 +3821,29 @@ function openingCutscene(){
 function quitLevel(){ hush(); dlgHide(); BUSY=false; RUN=null; mapScreen(); }
 
 /* ---------- LESSON LOOP ---------- */
+/* mid-lesson checkpoints: a student who leaves can restart at the last finished stage, score included */
+const CK_NAMES=['Dispatch','Class','Practice Trial','Quest','Wrap-Up'];
+function ckSave(n){ if(!RUN) return; STATE.ckpt={id:RUN.level.id,n,earned:RUN.earned,possible:RUN.possible,hp:RUN.hp,misses:[...RUN.misses]}; save(); }
+function ckAsk(L){ const C=STATE.ckpt; if(!C||C.id!==L.id||!C.n) return Promise.resolve(0);
+  return new Promise(res=>{ const p=panel(`<div class="title-card"><p class="kicker">${esc(L.title)}</p><h2>Pick up where you left off?</h2><p class="tag">You already finished: <b>${CK_NAMES.slice(0,C.n).join(', ')}</b>. Next is <b>${CK_NAMES[C.n]}</b>.</p>
+    <div class="row col" style="gap:10px"><button class="go big" id="ck_go" type="button">Continue at ${CK_NAMES[C.n]} <kbd>Space</kbd></button><button class="ghost" id="ck_new" type="button">Start this lesson over</button></div></div>`,'title');
+    autoSpeak(`Pick up where you left off? Next is ${CK_NAMES[C.n]}.`);
+    const go=()=>{ ACTIVE_Q=null; Object.assign(RUN,{earned:C.earned,possible:C.possible,hp:C.hp,misses:new Set(C.misses)}); closePanel(); res(C.n); };
+    ACTIVE_Q={cont:go}; p.querySelector('#ck_go').onclick=go;
+    p.querySelector('#ck_new').onclick=()=>{ ACTIVE_Q=null; delete STATE.ckpt; save(); closePanel(); res(0); }; }); }
 async function runLevel(L){
   leaveHub(); music(null); newRun(L); hush(); E.attract=false;
+  const at=await ckAsk(L); if(!RUN) return;
   if(L.id!=='prologue' && !STATE.profile.house){ await pickHouse(); }
-  if(L.id==='prologue'){ await exposition(); if(!RUN) return; }
+  if(L.id==='prologue'&&!at){ await exposition(); if(!RUN) return; }
   if(E.ok) loadScene(L.scene); E.locked=true;
   QUEST_SETUP[L.id]&&QUEST_SETUP[L.id]();
   $('#hud').hidden=false; hud();
-  await playCutscene(L.id); if(!RUN) return;
-  await dispatch(L); if(!RUN) return;
-  await classStage(L); if(!RUN) return;
-  await trialStage(L); if(!RUN) return;
-  setStage('Quest',15); closePanel(); unlock(); music(SCENE_CUE[L.scene]||'study');
-  await QUESTS[L.id](); if(!RUN) return;
+  if(at<1){ await playCutscene(L.id); if(!RUN) return; await dispatch(L); if(!RUN) return; ckSave(1); }
+  if(at<2){ await classStage(L); if(!RUN) return; ckSave(2); }
+  if(at<3){ await trialStage(L); if(!RUN) return; ckSave(3); }
+  if(at<4){ setStage('Quest',15); closePanel(); unlock(); music(SCENE_CUE[L.scene]||'study');
+    await QUESTS[L.id](); if(!RUN) return; ckSave(4); }
   await wrap(L);
 }
 function groupTip(stage){ const P=STATE.profile; if(P.path!=='group') return '';
@@ -3836,11 +3856,11 @@ function dispatch(L){
       <h2 class="head">${D.headline}</h2><p class="story">${D.story} ${spkBtn(D.headline+'. '+D.story)}</p>
       <div class="warm"><p class="kicker">Morning retrieval</p><div id="wq"></div></div><div id="goal" hidden></div>${groupTip('Dispatch')}</article>`,'paperp');
     autoSpeak(D.headline+'. '+D.story);
-    for(const q of D.warm){ if(!RUN) return; await renderQ($('#wq'),q); }
+    let first=true; for(const q of D.warm){ if(!RUN) return; await renderQ($('#wq'),q,{queue:first}); first=false; }
     if(!RUN) return;
     $('#wq').innerHTML='<p class="done">Warm-up complete.</p>';
-    const g=$('#goal'); g.hidden=false; g.innerHTML=`<p class="kicker">Today’s goal · ${L.std}</p><p class="goaltext">${D.goal}</p><button class="go" type="button" id="toClass">Go to class <kbd>Space</kbd></button>`;
-    ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res();}}; $('#toClass').onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont(); $('#toClass').focus({preventScroll:true});
+    const g=$('#goal'); g.hidden=false; g.innerHTML=`<p class="kicker">Today’s goal · ${L.std}</p><p class="goaltext">${D.goal} ${spkBtn(D.goal)}</p><button class="go" type="button" id="toClass">Go to class <kbd>Space</kbd></button>`;
+    autoSpeak('Today’s goal: '+D.goal); ACTIVE_Q={cont:()=>{ACTIVE_Q=null;res();}}; $('#toClass').onclick=()=>ACTIVE_Q&&ACTIVE_Q.cont(); $('#toClass').focus({preventScroll:true});
   });
 }
 function classStage(L){
@@ -6887,7 +6907,7 @@ function startHydra(o={}){
   $('#hud').hidden=false; loadScene('pressroom',[0,8.4,Math.PI]); E.player.visible=true; unlock(); if(typeof music==='function') music('hearing');
   const S=E.sc; const dee=asChar(LOOK4.dee,3.6,5.6,0,8.4), dani=asChar(LOOK2.dani,-2.4,5.4,0,0);
   HYD.heads=HYD_HEADS.map((d,i)=>({...hydMakeHead(i),d,i,cut:false}));
-  E.onTick&&E.onTick.push&&E.onTick.push(dt=>{ if(!HYD) return; const t=performance.now()/1000; HYD.heads.forEach(h=>{ if(!h.cut) h.g.rotation.y=Math.sin(t*1.3+h.i)*0.12; }); });
+  E.onTick&&E.onTick.push&&E.onTick.push(dt=>{ if(!HYD) return; const t=performance.now()/1000; HYD.heads.forEach(h=>{ if(!h.cut) h.g.rotation.y=SET.calm?0:Math.sin(t*1.3+h.i)*0.12; }); });
   step(async()=>{
     await talk('Ms. Washington',[`${pname()}, something got into the presses overnight. Every headline they print grows another head.`,'That’s the Headline Hydra. You can’t cut a head off with a sword. You cut it off by naming exactly what’s wrong with it. Get one wrong, and it grows back stronger.'],C.dee);
     await say('Dani','The real Clarion goes out at noon. If the Hydra’s still printing, it goes out instead.',C.dani);
@@ -7502,7 +7522,7 @@ applyPart();
 
 /* ---------- CHAPTER CODES: one link, each chapter opened by a teacher code ---------- */
 const LOCK=typeof CHAPTER_LOCK!=='undefined';
-let LOCK_CH=null, LOCK_MAX=0, LOCK_T=false;
+let LOCK_MAX=0, LOCK_T=false;
 function lockNorm(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
 async function lockHash(s){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('clayzonia:'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function lockChapters(){ return CHAPTER_LOCK.chapters; }
@@ -7529,7 +7549,16 @@ function lockTitle(){
 }
 function lockLoad(ch){ return new Promise(res=>{ const f=ch.voices; if(!f||ch._loaded) return res(); const p=panel(`<div class="title-card"><p class="kicker">${esc(ch.name)}</p><h2>Opening your chapter…</h2><p class="tag">Loading the voices for this chapter. This takes a few seconds.</p></div>`,'title');
   const s=document.createElement('script'); s.src=f; s.onload=()=>{ ch._loaded=1; res(); }; s.onerror=()=>res(); setTimeout(res,45000); document.body.appendChild(s); }); }
-async function lockGo(ch){ LOCK_CH=ch; E.attract=false; await lockLoad(ch); enroll(); }
+async function lockGo(ch){ LOCK_CH=ch; LOCK_ON=false; E.attract=false; await lockLoad(ch);
+  const S=readSaves()[ch.n]; if(!S||!S.state||!S.state.profile){ enroll(); return; }
+  const P=S.state.profile, mine=ch.levels.filter(id=>S.state.done&&S.state.done[id]&&!S.state.done[id].earlier).length;
+  const p=panel(`<div class="title-card"><p class="kicker">${esc(ch.name)}</p><h2>Welcome back!</h2>
+    <p class="tag">This computer has saved work for <b>${esc(P.name)}</b> (${esc(P.period||'')}): ${mine} of ${ch.levels.length} lessons finished.</p>
+    <div class="row col" style="gap:10px"><button class="go big" id="sv_go" type="button">Continue as ${esc(P.name)}</button><button class="ghost" id="sv_new" type="button">I’m a different student</button></div>
+    <p class="fine">A new student’s work replaces this saved work once they enroll.</p></div>`,'title');
+  p.querySelector('#sv_go').onclick=()=>{ STATE=Object.assign({profile:null,done:{},journal:{},housePts:0,book:{},runes:{},pages:{}},S.state); closePanel(); lockStart(true); };
+  p.querySelector('#sv_new').onclick=()=>enroll();
+}
 function lockPick(){
   const chs=lockChapters().filter(c=>c.n<=LOCK_MAX);
   if(chs.length===1){ lockGo(chs[0]); return; }
@@ -7539,8 +7568,8 @@ function lockPick(){
   p.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>lockGo(chs.find(c=>c.n===+b.dataset.n)));
   p.querySelector('#lk_back').onclick=()=>titleScreen();
 }
-function lockStart(){
-  const ch=LOCK_CH, all=lockChapters();
+function lockStart(back){
+  LOCK_ON=true; const ch=LOCK_CH, all=lockChapters();
   for(const C of all) if(C.n<ch.n) for(const id of C.levels) STATE.done[id]={pct:0,skipped:true,earlier:true,miss:[]};
   if(ch.n>2){ const O=ohState(); for(const d of OH_DAMAGE) O.fix[d.id]=1; O.pre=4; const G=gState(); G.won=true; for(const s of RAT_STATES) G.done[s.id]=true;
     STATE.book['The Framework']=STATE.book['The Framework']||'(from an earlier chapter)'; }
@@ -7553,7 +7582,8 @@ function lockStart(){
   ROADMAP.forEach(r=>{ if(r[3]){ const k=r[3].filter(id=>keep.has(id)); r[3]=k.length?k:null; if(!k.length) r[1]+=' · needs its chapter code'; } });
   for(const P of CAMPUS){ if(P.lessons&&P.lessons.length&&!P.lessons.some(id=>keep.has(id))){ P.lessons=[]; P.partLocked=true; try{ P.open=false; }catch(e){} } }
   save();
-  if(ch.n===1){ runLevel(LEVELS[0]); return; }
+  if(ch.n===1&&!STATE.done.prologue){ runLevel(LEVELS[0]); return; }
+  if(back){ campusWalk(); const L=STATE.ckpt&&LEVELS.find(l=>l.id===STATE.ckpt.id); toast(`Welcome back, <b>${esc(pname())}</b>. ${L?`You were partway through <b>${esc(L.title)}</b>. Start that lesson to pick up where you left off.`:'Your work is saved on this computer.'}`,7000); return; }
   campusWalk(); toast(`<b>${esc(ch.name)}: ${esc(ch.title)}</b>. Follow the arrow, or press <kbd>G</kbd> and Dani will take you.`,6000);
 }
 function lockDone(){ const ch=LOCK_CH; if(!ch) return false;
@@ -7566,7 +7596,9 @@ function lockDone(){ const ch=LOCK_CH; if(!ch) return false;
 function partMsg(ch){ return LOCK?`${ch} opens with its chapter code. Your teacher will give it to you when it’s time.`:`${ch} is ${partOf(ch)} of the game.`; }
 
 /* ---------- CUTSCENES: short narrated videos that open some lessons ---------- */
-const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'}, metis:{src:'cut_metis.mp4',title:'And the wind stilled',kicker:'Long ago · Métis'} };
+/* the handwriting on this clip is faint, so the same words also appear under it */
+const ISLAND_CAPS=[[0,'It is 5:52 a.m. off the Louisiana coast.'],[4.7,'The sea glows violet, and rises.'],[8.7,'Stone climbs out of the water.'],[14.7,'Tomás films it, and 400 million people watch by nine.'],[21.7,'Every boat nearby can see the islands.'],[24.7,'Every satellite sees only open water.']];
+const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker:'Chapter 4 · before the lesson'}, c2l1:{src:'cut_articles.mp4',title:'From the Articles to the Constitution',kicker:'Chapter 2 · before the lesson'}, c7l4:{src:'cut_crim.mp4',title:'The steps of a criminal case',kicker:'Chapter 7 · before the lesson'}, c3l2:{src:'cut_checks.mp4',title:'Checks and balances',kicker:'Chapter 3 · before the lesson'}, c5l2:{src:'cut_270.mp4',title:'Election night: the race to 270',kicker:'Chapter 5 · before the lesson'}, c9l3:{src:'cut_amend.mp4',title:'How an amendment is ratified',kicker:'Chapter 9 · before the lesson'}, c6l3:{src:'cut_court.mp4',title:'How a case reaches the Supreme Court',kicker:'Chapter 6 · before the lesson'}, train:{src:'cut_train.mp4',title:'The Union Line runs south',kicker:'Prologue · overnight to Clayzonia'}, islands:{caps:ISLAND_CAPS,src:'cut_islands.mp4',title:'Land From Nowhere',kicker:'Meanwhile · The Gulf of the Americas · April 13, 2091'}, c8l2:{src:'cut_nominee.mp4',title:'The road to the nomination',kicker:'Chapter 8 · before the lesson'}, kneel:{src:'cut_kneel.mp4',title:'Do not kneel',kicker:'The Hartford Armory · April 16, 2092'}, metis:{src:'cut_metis.mp4',title:'And the wind stilled',kicker:'Long ago · Métis'} };
 /* true while a video clip is on screen: the 3D world behind it stops drawing so the clip plays smoothly */
 function clipOpen(){ const v=document.getElementById('cs_v'); return !!(v&&!v.closest('[hidden]')); }
 function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(false);
@@ -7576,6 +7608,7 @@ function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(
     const p=panel(`<div class="intro"><p class="kicker">${esc(C.kicker)}</p><h2>${esc(C.title)}</h2>
       <div style="position:relative"><video id="cs_v" src="${C.src}" playsinline ${seen?'controls':''} preload="auto" style="width:100%;border-radius:12px;background:#000;display:block;aspect-ratio:16/9"></video>
       <button class="go" id="cs_play" type="button" hidden style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">▶ Play</button></div>
+      ${C.caps?'<p id="cs_cap" aria-live="polite" style="margin:8px 0 0;min-height:2.9em;background:#1c2129;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:1.1em;line-height:1.4"></p>':''}
       <p class="sub" id="cs_note" style="margin:8px 0 0">${seen?'You have seen this clip before. You can rewatch it or move forward.':'Watch the whole clip. The Rewatch and Forward buttons appear when it ends.'}</p>
       <div class="row"><button class="ghost" id="cs_re" type="button" ${seen?'':'hidden'}>Rewatch</button><button class="go" id="cs_fw" type="button" ${seen?'':'hidden'}>Forward <kbd>Space</kbd></button></div></div>`,'wide');
     const v=p.querySelector('#cs_v'), play=p.querySelector('#cs_play'), re=p.querySelector('#cs_re'), fw=p.querySelector('#cs_fw');
@@ -7587,6 +7620,7 @@ function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(
     re.onclick=()=>{ try{ v.currentTime=0; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ play.hidden=false; }); }catch(e){} };
     play.onclick=()=>{ play.hidden=true; const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{ play.hidden=false; }); };
     if(!seen){ let last=0; v.addEventListener('timeupdate',()=>{ if(!ended){ if(v.currentTime>last+1.5) v.currentTime=last; else last=v.currentTime; } }); v.addEventListener('ratechange',()=>{ if(!ended&&v.playbackRate>1) v.playbackRate=1; }); }
+    if(C.caps){ const cap=p.querySelector('#cs_cap'); let shown=null; v.addEventListener('timeupdate',()=>{ let x=''; for(const [at,s] of C.caps) if(v.currentTime>=at) x=s; if(x!==shown){ shown=x; cap.textContent=x; } }); }
     v.onclick=()=>{ if(!ended&&v.paused){ play.onclick(); } };
     v.onended=()=>{ if(!ended) unlock(); };
     v.onerror=()=>fin(false);
@@ -7671,7 +7705,7 @@ function wrap(L){
     autoSpeak(L.reflect);
     $('#mk').onclick=()=>{ const t=$('#rf').value.trim(); if(t.split(/\s+/).filter(Boolean).length<8){ $('#rferr').hidden=false; return; }
       const date=new Date(); const code=compCode(L,pct,date);
-      STATE.done[L.id]={pct,date:date.toLocaleDateString(),code,miss:[...(RUN&&RUN.misses||[])]}; save();
+      STATE.done[L.id]={pct,date:date.toLocaleDateString(),code,miss:[...(RUN&&RUN.misses||[])]}; if(STATE.ckpt&&STATE.ckpt.id===L.id) delete STATE.ckpt; save();
       const url=drawPage(L,pct,t,date,code);
       const nextL=LEVELS[LEVELS.indexOf(L)+1];
       p.innerHTML=`<header class="ph"><div><p class="kicker">Charter Page earned</p><h2>${L.title}</h2></div></header>
@@ -7736,7 +7770,7 @@ function wrapText(g,text,x,y,maxW,lh,maxLines=99){ const words=String(text).spli
   if(line){ g.fillText(line,x,y); y+=lh; } return y; }
 
 /* ---------- attract camera ---------- */
-E.onTickGlobal=(dt)=>{ if(E.attract){ E.camYaw+=dt*(SET.calm?0.02:0.06); } };
+E.onTickGlobal=(dt)=>{ if(E.attract){ E.camYaw+=dt*(SET.calm?0:0.06); } };
 
 /* ---------- boot ---------- */
 load(); if(LOCK) STATE={profile:null,done:{},journal:{},housePts:0,book:{},runes:{},pages:{}}; applySettings();

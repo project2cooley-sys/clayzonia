@@ -1,5 +1,5 @@
 Clayzonia – Civics Lessons: third-party assets
-All of these assets are released under CC0 1.0 (public domain), except the one sound marked below. No attribution is required, but we credit them gladly.
+All of these assets are released under CC0 1.0 (public domain), except the fonts and the one sound marked below. No attribution is required, but we credit them gladly.
 
 3D characters (background people)
 - Ultimate Modular Men, by Quaternius (quaternius.com) – CC0
@@ -20,3 +20,8 @@ Sounds
 - UI sounds (ok, no, chime, page, step, click) and impact sounds (gavel, stamp, door, printing press): made for this game with code, released by the game's author as CC0.
 
 The models were converted to GLB, trimmed and compressed for school Chromebooks. The cutscene videos and narration were made for this game.
+
+Fonts
+- Atkinson Hyperlegible, by the Braille Institute of America – SIL Open Font License 1.1
+- Cinzel, by The Cinzel Project Authors – SIL Open Font License 1.1
+- Full license text: FONT_LICENSES.txt. The font files load from this folder, not from Google.

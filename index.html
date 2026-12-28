@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clayzonia – Civics Lessons</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@600;700&display=swap">
+<style>
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(font_atkinson_400.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(font_atkinson_700.woff2) format('woff2')}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-weight:400;font-display:swap;src:url(font_atkinson_400i.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:600;font-display:swap;src:url(font_cinzel_600.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-style:normal;font-weight:700;font-display:swap;src:url(font_cinzel_700.woff2) format('woff2')}
+</style>
 <style>
 /* VOICE: a centuries-old academy, warm but serious; every screen is a lesson you can play.
    IDEA: brass plaques, limestone halls and lantern light; panels are carved limestone tablets laid over a live 3D campus.
@@ -127,6 +131,15 @@ html.calm #ar_opts button{animation:none}
     <div id="timer" hidden></div></div>
   <div id="rolechip" hidden></div>
 </div>
+<style>
+/* smaller screens and zoomed-in Chromebooks: keep the objective, stage, buttons and map from covering each other */
+#tr{max-width:min(620px,46vw)}#tr .hbtns{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1180px){#obj{max-width:min(380px,50vw)}
+ #stages{top:auto;bottom:10px;background:rgba(28,33,41,.88)}#stages span:not(.on){display:none}
+ #rolechip{max-width:min(340px,calc(50vw - 80px))}#prompt{max-width:80vw}}
+@media(max-width:900px){#czdist{top:44vh!important}}
+@media(max-width:700px){#rolechip{font-size:13px;padding:6px 10px}}
+</style>
 <div id="prompt" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 
