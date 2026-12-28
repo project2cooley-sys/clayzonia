@@ -154,9 +154,11 @@
       const pick = i => { if (!T.claims[i]) return; c = T.claims[i]; p.querySelectorAll('[data-c]').forEach((b, k) => b.classList.toggle('on', k === i)); p.querySelector('#iq_ownl').hidden = c.id !== 'own'; err(p, ''); };
       p.querySelectorAll('[data-c]').forEach((b, i) => b.onclick = () => pick(i));
       const fin = () => { if (!c) return err(p, 'Pick the claim closest to what you think.'); const own = val(p, '#iq_own'); if (c.id === 'own' && words(own) < 4) return err(p, 'Write your claim in at least 4 words.'); K.claim = c.id; K.text = c.id === 'own' ? own : c.t; done(); };
-      p.querySelector('#iq_go').onclick = fin; ACTIVE_Q = { pick, cont: fin }; autoSpeak('What is your claim? ' + optText(T.claims.map(x => x.t))); });
-    const step2 = () => wait(done => { const on = [], warned = new Set();
+      p.querySelector('#iq_go').onclick = fin; ACTIVE_Q = { pick, cont: fin }; if (K.claim) { pick(T.claims.findIndex(x => x.id === K.claim)); if (K.claim === 'own') p.querySelector('#iq_own').value = K.text; }   // back from the evidence
+      autoSpeak('What is your claim? ' + optText(T.claims.map(x => x.t))); });
+    const step2 = () => wait(done => { const on = K.on || [], warned = new Set(), moved = K.seen && K.seen !== K.text; K.seen = K.text;
       const p = panel(`<div class="iq">${head('Build your case · 2 of 3', 'Choose two pieces of evidence', '<p class="count" id="iq_n">0 / 2</p>')}<p class="qtext">My claim: ${esc(K.text)}</p>
+        <div class="row" style="justify-content:flex-start;margin:0 0 4px"><button class="ghost" id="iq_back" type="button">Change my claim</button><span class="iq-n">Evidence can change your mind. Your work here will be saved.</span></div>
         <div class="iq-g">${T.evidence.map((x, i) => `<button class="iq-pick" type="button" data-e="${i}">${x.t}</button>`).join('')}</div><div class="fb" id="iq_fb" aria-live="polite"></div>
         <label>How does your evidence support your claim?<textarea id="iq_x" rows="2" maxlength="260" placeholder="This shows… because…"></textarea></label><p class="err iq-err" hidden></p>
         <div class="row"><button class="ghost" id="iq_loud" type="button">I explained it out loud</button><button class="go" id="iq_go" type="button">Test my case</button></div></div>`, 'wide');
@@ -167,8 +169,10 @@
         else if (K.claim !== 'own' && !x.s.includes(K.claim) && !warned.has(x.id)) { warned.add(x.id); fb('That fact is true, but it may point the other way. Look for one that backs your claim, or tap it again if you can explain the link.'); }
         else { on.push(x); b.classList.add('on'); fb(''); autoSpeak(x.t); }
         p.querySelector('#iq_n').textContent = `${on.length} / 2`; err(p, ''); });
+      on.forEach(x => p.querySelector(`[data-e="${T.evidence.indexOf(x)}"]`).classList.add('on')); p.querySelector('#iq_n').textContent = `${on.length} / 2`; p.querySelector('#iq_x').value = K.draft || '';
+      p.querySelector('#iq_back').onclick = () => { K.on = on; K.draft = val(p, '#iq_x'); done('back'); };
       const fin = loud => { if (on.length < 2) return err(p, 'Choose two pieces of evidence.'); const t = val(p, '#iq_x'); if (!loud && words(t) < 6) return err(p, 'Explain the link in at least 6 words, or say it out loud to a partner.'); K.ev = on.map(x => x.t); K.link = loud ? '(explained out loud)' : t; done(); };
-      p.querySelector('#iq_loud').onclick = () => fin(true); p.querySelector('#iq_go').onclick = () => fin(false); autoSpeak('Choose two pieces of evidence for your claim.'); });
+      p.querySelector('#iq_loud').onclick = () => fin(true); p.querySelector('#iq_go').onclick = () => fin(false); if (moved && on.length) fb('You changed your claim. Check that your evidence and explanation still back it up.'); else autoSpeak('Choose two pieces of evidence for your claim. If the evidence changes your mind, you can change your claim.'); });
     const step3 = () => wait(done => { let w = null;
       const p = panel(`<div class="iq">${head('Build your case · 3 of 3', 'What weakens it?')}<p class="qtext">Strong thinkers name the weak spot themselves. Which one is a challenge for your case? ${spkBtn('Which one is a challenge for your case? ' + optText(T.weak.map(x => x.t)))}</p>
         <div class="opts">${T.weak.map((x, i) => `<button class="opt" type="button" data-w="${i}"><kbd>${i + 1}</kbd><span>${x.t}</span></button>`).join('')}</div><div class="fb" id="iq_fb" aria-live="polite"></div><div class="row"><button class="go" id="iq_go" type="button" disabled>Rest my case <kbd>Space</kbd></button></div></div>`, 'wide');
@@ -176,8 +180,8 @@
       p.querySelectorAll('[data-w]').forEach((b, i) => b.onclick = () => pick(i));
       const fin = () => { if (w) { K.weak = w.t; done(); } }; p.querySelector('#iq_go').onclick = fin; ACTIVE_Q = { pick, cont: fin }; autoSpeak('What weakens your case? ' + optText(T.weak.map(x => x.t))); });
     dlgHide(); E.locked = true;
-    await step1(); if (!RUN) return; await step2(); if (!RUN) return; await step3(); if (!RUN) return;
-    M.case = K; RUN.possible += 10; RUN.earned += 10; addPts(10); save(); closePanel(); E.locked = true; sfx('chime'); toast('<b>Case complete.</b> It goes on your Charter Page. +10');
+    do { await step1(); if (!RUN) return; } while (await step2() === 'back' && RUN); if (!RUN) return; await step3(); if (!RUN) return;
+    ['on', 'draft', 'seen'].forEach(k => delete K[k]); M.case = K; RUN.possible += 10; RUN.earned += 10; addPts(10); save(); closePanel(); E.locked = true; sfx('chime'); toast('<b>Case complete.</b> It goes on your Charter Page. +10');
   }
 
   /* ---------- 5. Wrap-Up: did your stand move? then choose how to show it ---------- */

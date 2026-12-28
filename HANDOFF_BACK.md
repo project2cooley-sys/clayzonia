@@ -69,6 +69,7 @@ Lives in `inquiry.js` and changes this lesson only. Off switch: localStorage cz_
 - Class: the six cards are shorter; four real sources follow, with "Who decided? Whose voice is missing?"
 - Practice Trial: become the expert on one deal and teach it (group path: jigsaw for six), then the usual sort.
 - Quest: "Who proposed it?" is replaced by building a case: claim, two pieces of evidence, what weakens it.
+  Students can go back from the evidence and change their claim; their evidence and writing are kept.
 - Wrap-Up: return to the first stand, then choose a paragraph, comic, cause-and-effect map or paper. One rubric.
 - `print_philadelphia_room.html`: four printable pages, including a discussion card.
 - No recorded line changed, so there is nothing new to re-record.
