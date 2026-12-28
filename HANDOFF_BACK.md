@@ -11,7 +11,10 @@
 - Fonts load from this folder instead of Google (font_*.woff2, FONT_LICENSES.txt).
 - Items 10-13 (story_look.js, looks_cast.js): one-piece robes with soft folds and a closed front (all robed characters), smaller glasses placed on the eyes, thin scarf ends, dark eyes and brows for fair-haired women (they were painted the hair color), and different trousers and accessories for the officials. Skin, hair and main colors were kept.
 
+- Clips: the old dialogue box no longer shows behind a clip, and the clip is sized so its buttons stay on screen on short displays.
+
 ## Tested (headless browser)
+- An automatic player finished lessons and boss rounds start to finish, with some wrong answers on purpose.
 - All 33 lessons and 9 boss rounds start without page errors. Save, reload, continue and mid-lesson resume. Music level under a voice. Overlaps at 1366, 1024 (large text), 800 and 640 px wide.
 
 ## Not tested

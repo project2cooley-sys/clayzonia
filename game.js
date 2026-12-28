@@ -7603,10 +7603,10 @@ const CUTSCENES={ c4l1:{src:'cut_bill.mp4',title:'How a bill becomes law',kicker
 function clipOpen(){ const v=document.getElementById('cs_v'); return !!(v&&!v.closest('[hidden]')); }
 function playCutscene(id){ const C=CUTSCENES[id]; if(!C) return Promise.resolve(false);
   STATE.seenCuts=STATE.seenCuts||{}; const seen=!!STATE.seenCuts[id];
-  return new Promise(res=>{ let done=false; const pc=BGM.cue; music(null); hush();
+  return new Promise(res=>{ let done=false; const pc=BGM.cue; music(null); hush(); $('#dlg').hidden=true;   // no leftover dialogue box behind the clip
     // First viewing: no Skip, no seek bar. After the clip ends (or on any later viewing): Rewatch and Forward.
     const p=panel(`<div class="intro"><p class="kicker">${esc(C.kicker)}</p><h2>${esc(C.title)}</h2>
-      <div style="position:relative"><video id="cs_v" src="${C.src}" playsinline ${seen?'controls':''} preload="auto" style="width:100%;border-radius:12px;background:#000;display:block;aspect-ratio:16/9"></video>
+      <div style="position:relative;max-width:calc((100vh - ${C.caps?360:290}px)*16/9);margin:0 auto"><video id="cs_v" src="${C.src}" playsinline ${seen?'controls':''} preload="auto" style="width:100%;border-radius:12px;background:#000;display:block;aspect-ratio:16/9"></video>
       <button class="go" id="cs_play" type="button" hidden style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">▶ Play</button></div>
       ${C.caps?'<p id="cs_cap" aria-live="polite" style="margin:8px 0 0;min-height:2.9em;background:#1c2129;color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;font-size:1.1em;line-height:1.4"></p>':''}
       <p class="sub" id="cs_note" style="margin:8px 0 0">${seen?'You have seen this clip before. You can rewatch it or move forward.':'Watch the whole clip. The Rewatch and Forward buttons appear when it ends.'}</p>
