@@ -3920,6 +3920,7 @@ function storyCard(kicker,h,txt){
 }
 async function exposition(){
   setStage(''); setObj('');
+  if(window.CZ_STORY) CZ_STORY('arrive');
   if(E.ok){ loadScene('station'); E.attract=true; E.camDist=9; E.camPitch=0.3; E.locked=true; }
   $('#hud').hidden=false; hud();
   music('story'); const skipped=E.ok?(await openingCutscene(),false):await introCards(); E.attract=false; music('station');
@@ -3947,6 +3948,7 @@ async function exposition(){
     interact({pos:S.poi.notice,r:2.6,name:'Notice board',verb:'Read the',labelY:3,enabled:()=>!seen.notice,act:()=>step(async()=>{
       await say('Notice to first-years','The Union Line to Clayzonia Academy departs at dusk. Every first-year receives a <b>Pocket Constitution</b> and a <b>Field Journal</b>. Collect yours from the porter’s cart.',C.narr);
       await say('','You take a small leather Pocket Constitution, mostly blank pages for now, and a Field Journal for new words. Press <kbd>C</kbd> to open the Constitution and <kbd>J</kbd> to open the Journal anytime.',C.narr);
+      if(window.CZ_STORY){ CZ_STORY('academy'); await say('','Folded under the books is your new <b>Clayzonia Academy blazer</b>. You pull it on.',C.narr); }
       toast('<b>Received:</b> Pocket Constitution <kbd>C</kbd> and Field Journal <kbd>J</kbd>'); sfx('chime'); seen.notice=1; objective(); })});
     interact({pos:S.poi.news,r:2.6,name:'Newsstand',verb:'Visit the',labelY:2.8,enabled:()=>!seen.news,act:()=>step(async()=>{
       await say('Newsstand','Evening edition of <b>The Washington Ledger</b>! <b>50 Years of a New Republic!</b> Two million on the Mall, and the president speaks tonight! Take one for the ride.',C.narr);

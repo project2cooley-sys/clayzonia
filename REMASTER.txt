@@ -101,3 +101,15 @@ narrator instead of the old deepened male voice.
 
 Only the opening cutscene was narrated in the previous build, so no other
 narration was replaced.
+
+Story outfits, first upgrade: Union Station
+-------------------------------------------
+New file story_look.js, one added line in index.html, two added lines in game.js.
+In Union Station only, the hero, Porter Gus, Dani and Tobias use the modern
+townspeople models already in the pack. Reading the notice board changes the hero
+into a Clayzonia Academy blazer (one new caption line says so). The blazer is not
+saved, and the other scenes still use the original figures, so the hero changes
+back after leaving the station. The hero's hairstyle comes from the model; hair
+and skin colour and top colour still follow the player's choices.
+To turn it off: localStorage.setItem('cz_newlook','0') in the browser, then reload.
+The recorded cutscene videos are unchanged.
