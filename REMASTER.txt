@@ -80,5 +80,24 @@ Tone mapping is deliberately off by default. Filmic tone mapping dulls the flat,
 bright palette this game is built on, so the grade keeps the original colours and
 adds depth instead.
 
-Recorded narration was not re-voiced in this pass. The existing Kokoro voice
-lines, music cues and cutscene audio are untouched.
+Narrator re-voice (separate pass)
+---------------------------------
+The opening narration has a new narrator, replacing the previous male voice.
+All nine recorded clips were re-recorded from the same script, so the on-screen
+captions, timings and the "Narrator: On/Off" control are unchanged:
+
+  op1            card 1, "50 Years of a New Republic"
+  op2            card 2, "The Ear"
+  op4_0 - op4_5  card 3, one clip for each of the six playable students
+  op3            card 4, "Something is wrong"
+
+Encoding matches the previous clips exactly: Ogg Opus, 48 kHz mono, 32 kbps,
+loudness matched to the old set (mean about -18 dB, peaks under -0.3 dBFS), so
+the music and narration balance and the file sizes stay about the same.
+
+The browser speechSynthesis fallback, used only if a clip is ever missing, now
+prefers a female English voice at neutral pitch so it matches the recorded
+narrator instead of the old deepened male voice.
+
+Only the opening cutscene was narrated in the previous build, so no other
+narration was replaced.
