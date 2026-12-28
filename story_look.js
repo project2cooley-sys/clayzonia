@@ -493,6 +493,7 @@
   /* ---------- background students: posed once, then one plain mesh each ----------
      No skeleton or animation at run time, so a full hall stays cheap.          */
   let flat = null;
+  window.CZ_FREEZE = freeze;            // detail.js uses it for background people
   function freeze(holder) {
     holder.updateMatrixWorld(true);
     const P = [], N = [], C = [], v = V(), n = V(), p = V(), q = V(), s = V(), t = V(), mat = new THREE.Matrix4(), nm = new THREE.Matrix3();

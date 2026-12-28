@@ -83,3 +83,14 @@ Quotes checked against: Madison's notes, Aug 8, 1787 (Avalon Project); Treaty of
 
 ## Repository
 Moved from mrcooley-design to project2cooley-sys. The old address redirects for git.
+
+## Batch 3: Boundary Woods and Assembly Wing (`detail.js`) - waiting for the owner's preview
+Far things are simple; near things gain shape, movement and extras. Off switch: localStorage cz_detail='0', then reload.
+- People: one still figure far away, moving nearby; the closest turn and wave. Trees: flat pictures far away, real trees nearby.
+- Plants grow in, sway and lean away from the player. Chairs simplify far away and swivel up close.
+- New extras: campfires, butterflies, drifting leaves, desk papers, rippling flags, light under the domes. Calm mode stops the movement; low graphics drops most extras.
+- Average over five views each (pieces drawn / triangles): Woods 183 to 125 / 343k to 73k. Assembly 514 to 76 / 281k to 79k. Moving body parts in the Assembly: 292 to 10-63.
+- Memory: entering an area left about 409 small textures behind every time; now about 31.
+- In calm mode, background people in these two areas now stand naturally instead of in the model's blank pose.
+Tested: all Chapter 4 and 9 lessons and both bosses played to the end, plus samples elsewhere; calm mode and low graphics; no page errors.
+Not tested: a real Chromebook. Speeds measured here come from a computer with no graphics chip.

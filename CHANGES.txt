@@ -1,5 +1,8 @@
 Clayzonia – Civics Lessons: changes in this build (December 10, 2026, update 2)
 
+Boundary Woods and Assembly Wing (December 28, 2026)
+- Both areas draw far less, and gain more life as you get closer. See HANDOFF_BACK.md.
+
 Pilot (December 28, 2026, preview only)
 - Chapter 2, Level 2 has a big question, real sources, a build-your-case step and a choice of ways to show learning. See HANDOFF_BACK.md.
 
